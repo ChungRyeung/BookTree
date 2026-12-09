@@ -1,0 +1,246 @@
+# BookTree 화면·URL 설계
+
+- 작성: @hohy9898-byte (Backend, DB)
+- 작성일: 2026-12-04 / 수정: 2026-12-07
+- 참고: `dev_docs/BookTree_SRS.md`, `back- docs/db/database.md`
+
+동료가 만든 화면(S01~S19)을 기준으로 URL, 뷰, 템플릿에 넘길 값을 정리했다.
+
+## 1. 기본 방향
+
+- DRF로 API를 따로 만들지 않고 Django 템플릿으로 서버에서 화면을 그린다. 화면 수가 많지 않고 앱/웹 클라이언트가 따로 있는 것도 아니라서 MTV 구조로 충분하다고 봤다.
+- 조회는 GET, 뭔가 바뀌는 요청(작성, 수정, 삭제, 구매, 로그아웃, 꾸미기 저장)은 POST + CSRF 토큰으로만 받는다 (NFR-09).
+- POST가 성공하면 무조건 redirect 한다(PRG). 새로 고침했을 때 같은 메시지가 두 번 달리면 안 되니까. 검증에 실패하면 같은 화면을 오류와 함께 다시 보여 준다.
+- 로그인 체크는 뷰마다 데코레이터를 붙이지 않고 `LoginRequiredMiddleware`로 전체에 건 다음, S01~S03만 `@login_not_required`로 열어 준다 (FR-01). 하나 빼먹어서 뚫리는 것보다 하나 빼먹어서 막히는 게 낫다.
+- 권한 검사는 뷰 맨 앞에서 한다. 실패하면 403이나 안내 화면 (NFR-03).
+- 사용자가 쓴 글은 템플릿 자동 이스케이프로 출력하고 `|safe`는 안 쓴다.
+- URL name은 `앱이름:동작`으로 짓고 템플릿에서는 `{% url %}`만 쓴다. 주소를 바꿔도 템플릿은 안 고쳐도 되게.
+
+## 2. 공통
+
+### 2.1 URL 나누기
+
+- `/` : 프로젝트 (home)
+- `/accounts/` : accounts
+- `/users/`, `/trees/`, `/messages/` : rollingpaper
+- `/books/`, `/reviews/` : books
+- `/attendance/` : attendance
+- `/shop/`, `/decorate/` : shop
+
+`app_name`은 앱 이름과 같게 했다.
+
+### 2.2 템플릿 구조
+
+```
+templates/
+  base.html              # 공통 레이아웃, 하단 탭, 알림 메시지 출력
+  includes/
+    tab_bar.html         # 내 트리 · 친구 찾기 · 책장 · 상점 · 마이
+    tree.html            # 트리 + 오너먼트 + 장식 (S04, S06, S19 같이 씀)
+    book_card.html       # 도서 카드 (S07, S13, S14 같이 씀)
+    message_row.html     # 메시지 목록 한 줄 (S12)
+    pagination.html
+  accounts/  books/  rollingpaper/  attendance/  shop/
+```
+
+트리 그림은 내 트리, 친구 트리, 꾸미기 세 군데에 나와서 하나로 뺐다. 비로그인 화면(S01~S03)은 하단 탭이 없는 `base_guest.html`을 쓰고, 탭의 현재 위치는 뷰가 넘기는 `active_tab`으로 표시한다.
+
+### 2.3 모든 화면에 넘기는 값
+
+`context_processors.py`에서 넘긴다.
+
+- `user`: 로그인 사용자 (Django 기본)
+- `messages`: 한 번만 뜨는 알림 (Django messages)
+- `attendance_notice`: 오늘 처음 출석했을 때만 `{points, streak}`. S04 위쪽 출석 알림에 쓴다 (FR-08).
+
+### 2.4 오류
+
+- 로그인 안 하고 들어오면 로그인 화면으로 보낸다. `?next=`는 유지해서 로그인 후 원래 가려던 곳으로 간다.
+- 권한이 없으면 403 (`403.html`)
+- 없는 대상이면 404 (`404.html`, `get_object_or_404`)
+- 남의 메시지를 열면 403 기본 화면 대신 "메시지는 트리 주인만 읽을 수 있어요" 안내를 보여 준다 (FR-06).
+
+## 3. 화면별
+
+따로 적지 않은 화면은 전부 로그인해야 들어갈 수 있다.
+
+### 3.1 accounts
+
+| 화면 | URL | name | 메서드 | 뷰 |
+| --- | --- | --- | --- | --- |
+| S01 시작 / S04 내 트리 | `/` | `home` | GET | `home` |
+| S02 로그인 (비로그인) | `/accounts/login/` | `accounts:login` | GET, POST | `LoginView` |
+| S03 회원가입 (비로그인) | `/accounts/signup/` | `accounts:signup` | GET, POST | `signup` |
+| 로그아웃 | `/accounts/logout/` | `accounts:logout` | POST | `LogoutView` |
+| S12 마이페이지 | `/accounts/mypage/` | `accounts:mypage` | GET | `mypage` |
+
+`home`
+- S01과 S04를 같은 주소로 했다. 로그인 안 했으면 시작 화면(`accounts/start.html`), 했으면 내 트리(`rollingpaper/my_tree.html`).
+- 넘기는 값: `tree_owner`, `ornaments`(받은 메시지 전체, 오래된 순), `received_count`, `topper`, `background`
+
+`signup`
+- 폼: `SignUpForm(username, nickname, password1, password2)`
+- 가입하면 기본 토퍼를 달아 주고 바로 로그인시킨 뒤 `home`으로. 가입하고 또 로그인하라고 하면 귀찮으니까.
+
+`LoginView`
+- 성공하면 `next`가 있으면 거기로, 없으면 `home`. 실패하면 입력칸 아래에 오류.
+- 이미 로그인한 사람이 S01~S03에 오면 `home`으로 보낸다.
+
+`LogoutView`
+- 로그아웃하면 시작 화면으로. GET으로 로그아웃되면 링크 하나로 남을 로그아웃시킬 수 있어서 POST만 받는다.
+
+`mypage`
+- `?tab=received|sent` (기본 received)
+- 넘기는 값: `profile`(닉네임, 아이디, 포인트), `received_count`, `sent_count`, `streak`, `tab`, `message_list`(최신순)
+
+### 3.2 rollingpaper
+
+| 화면 | URL | name | 메서드 | 뷰 |
+| --- | --- | --- | --- | --- |
+| S05 친구 찾기 | `/users/search/` | `rollingpaper:search` | GET | `user_search` |
+| S06 친구 트리 | `/trees/<username>/` | `rollingpaper:tree` | GET | `tree_detail` |
+| S07 랜덤 도서 | `/trees/<username>/draw/` | `rollingpaper:draw` | GET | `draw_book` |
+| S08 메시지 작성 | `/trees/<username>/write/<book_id>/` | `rollingpaper:create` | GET, POST | `message_create` |
+| S09 / S11 메시지 상세 | `/messages/<id>/` | `rollingpaper:detail` | GET | `message_detail` |
+| S08 메시지 수정 | `/messages/<id>/edit/` | `rollingpaper:update` | GET, POST | `message_update` |
+| S10 삭제 확인 | `/messages/<id>/delete/` | `rollingpaper:delete` | GET, POST | `message_delete` |
+
+트리 주소는 id 대신 아이디(username)로 했다. 친구한테 주소를 알려 줄 때 숫자보다 알아보기 쉬워서.
+
+`user_search`
+- `?q=` 닉네임이나 아이디 일부
+- 넘기는 값: `q`, `results`(나는 빼고, 받은 오너먼트 수 포함)
+- q가 비어 있으면 검색창만 보여 준다.
+
+`tree_detail`
+- 주소의 아이디가 나면 `home`으로 보낸다.
+- `?page=` 8개씩
+- 넘기는 값: `tree_owner`, `page_obj`, `received_count`, `topper`, `background`
+- 오너먼트마다 `is_mine`(내가 쓴 건지)을 붙여서 템플릿에서 링크를 걸지 말지 정한다.
+
+`draw_book`
+- 대상이 나면 403
+- `Book.objects.order_by("?").first()`로 한 권. 책이 하나도 없으면 "아직 등록된 책이 없어요" (FR-03)
+- 넘기는 값: `tree_owner`, `book`(평균 별점, 리뷰 수, 선물 수 포함)
+- "다른 책 뽑기"는 같은 주소를 다시 열면 된다. "이 책으로 쓰기"는 작성 화면 링크.
+- 답장(FR-14, P2)일 때는 `?reply_to=<message_id>`를 작성 화면까지 넘긴다.
+
+`message_create`
+- 대상이 나면 403.
+- 책 id를 URL에 넣었다. 세션에 넣어 두면 탭을 두 개 열었을 때 꼬이고, 랜덤이라 새로 고침하면 책이 바뀌어 버린다. URL에 있으면 새로 고침해도 그대로다.
+- 폼: `MessageForm(kind, quote, content, ornament)`
+  - 오너먼트는 기본 + 내가 산 것만 고를 수 있다.
+  - 책 추천이면 인용 문장은 비워서 저장한다.
+- 성공하면 친구 트리로 돌아가고 "오너먼트를 걸었어요" 알림.
+
+`message_detail`
+- 같은 주소인데 보는 사람에 따라 화면이 다르다.
+  - 쓴 사람: `message_detail_sender.html` (S09, 수정·삭제 버튼)
+  - 받은 사람: `message_detail_owner.html` (S11, 책 정보 보기·답장 버튼)
+  - 그 외: 안내 화면
+- 넘기는 값: `message`(sender, receiver, book 포함)
+
+`message_update`
+- 쓴 사람만. 아니면 403.
+- `MessageForm`을 그대로 쓴다. 책은 폼에 없어서 못 바꾼다.
+- 성공하면 상세로.
+
+`message_delete`
+- 쓴 사람만. 아니면 403.
+- GET은 확인 화면(S10), POST일 때만 지우고 받은 사람 트리로 보낸다.
+
+### 3.3 books
+
+| 화면 | URL | name | 메서드 | 뷰 |
+| --- | --- | --- | --- | --- |
+| S13 책장 | `/books/` | `books:list` | GET | `book_list` |
+| S14 도서 상세 | `/books/<id>/` | `books:detail` | GET | `book_detail` |
+| S15 리뷰 쓰기 | `/books/<id>/reviews/new/` | `books:review_create` | GET, POST | `review_create` |
+| 리뷰 수정 | `/reviews/<id>/edit/` | `books:review_update` | GET, POST | `review_update` |
+| 리뷰 삭제 | `/reviews/<id>/delete/` | `books:review_delete` | POST | `review_delete` |
+
+`book_list`
+- `?sort=popular|rating|new` (기본 popular), `?q=` 제목이나 저자
+- 넘기는 값: `top5`(많이 선물된 5권), `books`, `sort`, `q`
+
+`book_detail`
+- 넘기는 값: `book`(평균 별점, 리뷰 수, 선물 수), `my_review`, `reviews`(내 것 빼고 최신순)
+- 내 리뷰가 있으면 "리뷰 쓰기" 버튼 대신 맨 위에 내 리뷰를 수정·삭제 버튼과 같이 보여 준다. 한 책에 리뷰는 하나라서.
+
+`review_create`
+- 이미 썼으면 수정 화면으로 보낸다.
+- 폼: `ReviewForm(rating, content)`
+- 성공하면 도서 상세로.
+
+`review_update`, `review_delete`
+- 쓴 사람만. 아니면 403.
+- 성공하면 도서 상세로.
+- 리뷰 삭제는 화면을 따로 안 만들고 JS `confirm()`으로 한 번 묻고 POST로 보낸다.
+
+### 3.4 attendance
+
+| 화면 | URL | name | 메서드 | 뷰 |
+| --- | --- | --- | --- | --- |
+| S16 출석 체크 | `/attendance/` | `attendance:calendar` | GET | `attendance_calendar` |
+
+`attendance_calendar`
+- `?ym=YYYY-MM` (기본 이번 달)
+- 넘기는 값: `year`, `month`, `weeks`(날짜마다 `attended`, `is_today`, `is_xmas`), `prev_ym`, `next_ym`, `streak`, `days_to_bonus`(`7 - streak % 7`), `rules`(지급 규칙)
+- 이 화면은 보여 주기만 한다. 출석 기록은 미들웨어에서 한다 (database.md 4.1).
+
+### 3.5 shop
+
+| 화면 | URL | name | 메서드 | 뷰 |
+| --- | --- | --- | --- | --- |
+| S17 상점 | `/shop/` | `shop:list` | GET | `item_list` |
+| S18 구매 확인 | `/shop/<item_id>/buy/` | `shop:buy` | GET, POST | `item_buy` |
+| S19 꾸미기 | `/decorate/` | `shop:decorate` | GET, POST | `decorate` |
+
+`item_list`
+- `?category=all|ornament|decoration` (기본 all)
+- 넘기는 값: `items`(기본 아이템 제외), 아이템마다 `status`(판매 중 / 보유 / 적용 중), `category`, `points`
+
+`item_buy`
+- GET 넘기는 값: `item`, `points`, `after_points`, `shortage`(모자란 포인트, 0이면 살 수 있음), `owned`
+- POST: 구매 트랜잭션 (database.md 4.2)
+  - 성공하면 상점으로 + "구매했어요" 알림
+  - 포인트가 모자라거나 이미 있으면 같은 화면에 오류
+
+`decorate`
+- GET 넘기는 값: `toppers`, `backgrounds`(기본 + 보유), `topper`, `background`(지금 적용된 것)
+- 미리보기는 JS로 바로 바꾸고 서버에는 저장 안 한다. 저장 버튼을 눌러야 POST.
+- POST 폼: `DecorateForm(topper, background)`. 안 가진 아이템이면 오류.
+- 성공하면 내 트리로.
+
+## 4. 폼
+
+- `SignUpForm` (accounts): username, nickname, password1, password2. 아이디 중복 불가, 닉네임 2~12자, 비밀번호는 Django 기본 검증.
+- `MessageForm` (rollingpaper): kind, quote, content, ornament. 인용 150자 이하, 메시지 1~300자, 쓸 수 있는 오너먼트만.
+- `ReviewForm` (books): rating, content. 별점 1~5, 내용 1~500자.
+- `DecorateForm` (shop): topper, background. 기본이거나 가진 장식만, 분류(slot)가 맞아야 함.
+
+## 5. JS 쓰는 곳
+
+기본은 서버 렌더링이고 JS는 꼭 필요한 데만 쓴다.
+
+- S08: 책 추천을 고르면 인용 입력칸 숨기기, 글자 수 표시
+- S10, 리뷰 삭제: 삭제 확인
+- S15: 별점 고르는 UI
+- S19: 장식 고르면 미리보기 바로 바꾸기
+
+## 6. 화면 이동
+
+```
+S01 ─┬─► S02 로그인 ─┐
+     └─► S03 가입 ───┴─► S04 내 트리 ──► S11 받은 메시지 ──► S14 도서 상세
+                                │                    └──► S07 (답장, P2)
+S05 친구 찾기 ──► S06 친구 트리 ──► S07 랜덤 도서 ──► S08 작성 ──► S06
+                        └──► S09 내 메시지 ──┬─► S08 수정 ──► S09
+                                             └─► S10 삭제 ──► S06
+S13 책장 ──► S14 도서 상세 ──► S15 리뷰 쓰기 ──► S14
+S17 상점 ──► S18 구매 확인 ──► S17
+S12 마이 ──┬─► S16 출석 체크
+           ├─► S09 / S11
+           └─► 로그아웃 ──► S01
+S04 ──► S19 꾸미기 ──► S04
+```
