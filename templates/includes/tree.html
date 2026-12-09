@@ -1,0 +1,14 @@
+{# 트리 + 오너먼트 + 장식 (S04, S06, S19 공용, interface.md 2.2) #}
+{# 넘겨받는 값: tree_owner, ornaments, topper, background #}
+<section class="tree"{% if background %} data-background="{{ background.pk }}"{% endif %}>
+  <h1>{{ tree_owner.nickname }}의 트리</h1>
+  {% if topper %}<div class="tree-topper">{{ topper.name }}</div>{% endif %}
+  <ul class="tree-ornaments">
+    {% for ornament in ornaments %}
+    <li class="ornament" data-ornament="{{ ornament.ornament_id }}">
+      {# 내가 단 오너먼트만 상세로 이동 (BE-07에서 링크 연결) #}
+      {{ ornament.ornament.name }}{% if ornament.is_mine %} (내가 씀){% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>

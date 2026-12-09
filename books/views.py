@@ -7,7 +7,7 @@ from .models import Book
 SORT_ORDERS = {
     'popular': ['-gift_count', 'title'],                            # 많이 고른 순 (기본)
     'rating': [F('avg_rating').desc(nulls_last=True), 'title'],     # 리뷰 없는 책은 맨 뒤
-    'new': ['-created_at'],                                         # 최신 등록순
+    'new': ['-created_at', '-pk'],                                  # 최신 등록순 (같은 시각이면 나중에 넣은 책 먼저)
 }
 
 

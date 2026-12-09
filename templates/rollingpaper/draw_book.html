@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}책 뽑기 · BookTree{% endblock %}
+{% block content %}
+<p>{{ tree_owner.nickname }}에게 보낼 책</p>
+
+{% if book %}
+  {% include 'includes/book_card.html' %}
+  <p>{{ book.publisher }}</p>
+  <p>{{ book.description|linebreaksbr }}</p>
+  <p>{{ book.gift_count }}번 선물됐어요</p>
+
+  <a href="{% url 'rollingpaper:draw' tree_owner.username %}">다른 책 뽑기</a>
+  <a href="{% url 'rollingpaper:create' tree_owner.username book.pk %}">이 책으로 쓰기</a>
+{% else %}
+  <p>아직 등록된 책이 없어요</p>
+{% endif %}
+{% endblock %}

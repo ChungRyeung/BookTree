@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}메시지 쓰기 · BookTree{% endblock %}
+{% block content %}
+<p>To. {{ tree_owner.nickname }}</p>
+<p>{{ book.title }} / {{ book.author }}</p>
+
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">트리에 걸기</button>
+</form>
+{% endblock %}

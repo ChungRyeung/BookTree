@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}친구 찾기 · BookTree{% endblock %}
+{% block content %}
+<h1>친구 찾기</h1>
+<form method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="닉네임 또는 아이디">
+  <button type="submit">검색</button>
+</form>
+
+{% if q %}
+<ul>
+  {% for friend in results %}
+  <li>
+    <a href="{% url 'rollingpaper:tree' friend.username %}">
+      {{ friend.nickname }} @{{ friend.username }} · 오너먼트 {{ friend.received_count }}
+    </a>
+  </li>
+  {% empty %}
+  <li>'{{ q }}'에 해당하는 친구가 없어요.</li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}
