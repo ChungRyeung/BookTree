@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}{{ tree_owner.nickname }}의 트리 · BookTree{% endblock %}
+{% block content %}
+{% include 'includes/tree.html' with ornaments=page_obj %}
+<p>받은 오너먼트 {{ received_count }}개</p>
+
+{% include 'includes/pagination.html' %}
+
+<a href="{% url 'rollingpaper:draw' tree_owner.username %}">책 뽑고 오너먼트 달기</a>
+{% endblock %}

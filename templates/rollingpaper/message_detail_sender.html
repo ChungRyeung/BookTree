@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}내가 쓴 메시지 · BookTree{% endblock %}
+{% block content %}
+<p>To. {{ message.receiver.nickname }}</p>
+<p>{{ message.book.title }} / {{ message.book.author }}</p>
+{% if message.quote %}<blockquote>{{ message.quote }}</blockquote>{% endif %}
+<p>{{ message.content|linebreaksbr }}</p>
+<p>{{ message.ornament.name }} · {{ message.created_at|date:"Y.m.d H:i" }}</p>
+
+<a href="{% url 'rollingpaper:update' message.pk %}">수정</a>
+<a href="{% url 'rollingpaper:delete' message.pk %}">삭제</a>
+<a href="{% url 'rollingpaper:tree' message.receiver.username %}">트리로 돌아가기</a>
+{% endblock %}

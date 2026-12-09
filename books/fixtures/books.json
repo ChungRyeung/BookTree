@@ -1,0 +1,290 @@
+[
+  {
+    "model": "books.book",
+    "pk": 1,
+    "fields": {
+      "title": "데미안",
+      "author": "헤르만 헤세",
+      "publisher": "민음사",
+      "description": "자기 안의 세계를 깨고 나오려는 청년 싱클레어의 성장 이야기.",
+      "cover": "",
+      "created_at": "2026-12-01T09:01:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 2,
+    "fields": {
+      "title": "어린 왕자",
+      "author": "앙투안 드 생텍쥐페리",
+      "publisher": "열린책들",
+      "description": "작은 별에서 온 왕자가 어른들의 세계를 여행하며 소중한 것을 묻는 동화.",
+      "cover": "",
+      "created_at": "2026-12-01T09:02:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 3,
+    "fields": {
+      "title": "크리스마스 캐럴",
+      "author": "찰스 디킨스",
+      "publisher": "열린책들",
+      "description": "구두쇠 스크루지가 크리스마스 이브에 세 유령을 만나 달라지는 이야기.",
+      "cover": "",
+      "created_at": "2026-12-01T09:03:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 4,
+    "fields": {
+      "title": "82년생 김지영",
+      "author": "조남주",
+      "publisher": "민음사",
+      "description": "한 여성의 평범한 삶을 따라가며 일상 속 차별을 돌아보는 소설.",
+      "cover": "",
+      "created_at": "2026-12-01T09:04:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 5,
+    "fields": {
+      "title": "아몬드",
+      "author": "손원평",
+      "publisher": "창비",
+      "description": "감정을 잘 느끼지 못하는 소년이 사람들과 부딪히며 마음을 배워 가는 성장 소설.",
+      "cover": "",
+      "created_at": "2026-12-01T09:05:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 6,
+    "fields": {
+      "title": "불편한 편의점",
+      "author": "김호연",
+      "publisher": "나무옆의자",
+      "description": "서울역 노숙인이 편의점 야간 알바를 하며 이웃들과 온기를 나누는 이야기.",
+      "cover": "",
+      "created_at": "2026-12-01T09:06:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 7,
+    "fields": {
+      "title": "달러구트 꿈 백화점",
+      "author": "이미예",
+      "publisher": "팩토리나인",
+      "description": "잠든 사람들이 꿈을 사러 오는 백화점에서 벌어지는 판타지 소설.",
+      "cover": "",
+      "created_at": "2026-12-01T09:07:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 8,
+    "fields": {
+      "title": "미드나잇 라이브러리",
+      "author": "매트 헤이그",
+      "publisher": "인플루엔셜",
+      "description": "삶과 죽음 사이의 도서관에서 다른 선택을 한 인생들을 살아 보는 이야기.",
+      "cover": "",
+      "created_at": "2026-12-01T09:08:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 9,
+    "fields": {
+      "title": "소년이 온다",
+      "author": "한강",
+      "publisher": "창비",
+      "description": "1980년 5월 광주를 살아 낸 사람들의 목소리를 담은 소설.",
+      "cover": "",
+      "created_at": "2026-12-01T09:09:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 10,
+    "fields": {
+      "title": "작별하지 않는다",
+      "author": "한강",
+      "publisher": "문학동네",
+      "description": "제주 4·3의 기억을 따라가는 두 친구의 이야기.",
+      "cover": "",
+      "created_at": "2026-12-01T09:10:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 11,
+    "fields": {
+      "title": "파친코",
+      "author": "이민진",
+      "publisher": "인플루엔셜",
+      "description": "일제강점기부터 이어지는 재일 조선인 가족 4대의 연대기.",
+      "cover": "",
+      "created_at": "2026-12-01T09:11:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 12,
+    "fields": {
+      "title": "나미야 잡화점의 기적",
+      "author": "히가시노 게이고",
+      "publisher": "현대문학",
+      "description": "고민 상담 편지가 과거와 현재를 잇는 오래된 잡화점 이야기.",
+      "cover": "",
+      "created_at": "2026-12-01T09:12:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 13,
+    "fields": {
+      "title": "연금술사",
+      "author": "파울로 코엘료",
+      "publisher": "문학동네",
+      "description": "보물을 찾아 떠난 양치기 산티아고가 자신의 꿈을 따라가는 여정.",
+      "cover": "",
+      "created_at": "2026-12-01T09:13:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 14,
+    "fields": {
+      "title": "모모",
+      "author": "미하엘 엔데",
+      "publisher": "비룡소",
+      "description": "시간을 훔치는 회색 신사들에 맞서는 소녀 모모의 이야기.",
+      "cover": "",
+      "created_at": "2026-12-01T09:14:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 15,
+    "fields": {
+      "title": "해리 포터와 마법사의 돌",
+      "author": "J.K. 롤링",
+      "publisher": "문학수첩",
+      "description": "열한 살 생일에 자신이 마법사임을 알게 된 해리의 첫 호그와트 이야기.",
+      "cover": "",
+      "created_at": "2026-12-01T09:15:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 16,
+    "fields": {
+      "title": "노인과 바다",
+      "author": "어니스트 헤밍웨이",
+      "publisher": "민음사",
+      "description": "늙은 어부가 거대한 물고기와 사흘 동안 벌이는 싸움.",
+      "cover": "",
+      "created_at": "2026-12-01T09:16:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 17,
+    "fields": {
+      "title": "우리가 빛의 속도로 갈 수 없다면",
+      "author": "김초엽",
+      "publisher": "허블",
+      "description": "그리움과 연결을 이야기하는 SF 단편 모음.",
+      "cover": "",
+      "created_at": "2026-12-01T09:17:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 18,
+    "fields": {
+      "title": "긴긴밤",
+      "author": "루리",
+      "publisher": "문학동네",
+      "description": "마지막 남은 흰바위코뿔소와 어린 펭귄이 함께 바다를 찾아가는 이야기.",
+      "cover": "",
+      "created_at": "2026-12-01T09:18:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 19,
+    "fields": {
+      "title": "아주 작은 습관의 힘",
+      "author": "제임스 클리어",
+      "publisher": "비즈니스북스",
+      "description": "작은 습관을 쌓아 큰 변화를 만드는 방법을 정리한 자기계발서.",
+      "cover": "",
+      "created_at": "2026-12-01T09:19:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 20,
+    "fields": {
+      "title": "사피엔스",
+      "author": "유발 하라리",
+      "publisher": "김영사",
+      "description": "인류가 어떻게 지구의 지배자가 되었는지 거시적으로 살펴보는 역사서.",
+      "cover": "",
+      "created_at": "2026-12-01T09:20:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 21,
+    "fields": {
+      "title": "코스모스",
+      "author": "칼 세이건",
+      "publisher": "사이언스북스",
+      "description": "우주와 인간의 자리를 이야기하는 과학 교양서.",
+      "cover": "",
+      "created_at": "2026-12-01T09:21:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 22,
+    "fields": {
+      "title": "총, 균, 쇠",
+      "author": "재레드 다이아몬드",
+      "publisher": "김영사",
+      "description": "대륙마다 문명의 발전 속도가 달랐던 이유를 묻는 책.",
+      "cover": "",
+      "created_at": "2026-12-01T09:22:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 23,
+    "fields": {
+      "title": "죽고 싶지만 떡볶이는 먹고 싶어",
+      "author": "백세희",
+      "publisher": "흔",
+      "description": "가벼운 우울을 겪는 저자와 정신과 의사의 대화를 담은 에세이.",
+      "cover": "",
+      "created_at": "2026-12-01T09:23:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 24,
+    "fields": {
+      "title": "빨간 머리 앤",
+      "author": "루시 모드 몽고메리",
+      "publisher": "인디고",
+      "description": "상상력 넘치는 고아 소녀 앤이 초록 지붕 집에서 자라는 이야기.",
+      "cover": "",
+      "created_at": "2026-12-01T09:24:00+09:00"
+    }
+  }
+]

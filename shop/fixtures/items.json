@@ -1,0 +1,18 @@
+[
+  {"model": "shop.item", "pk": 1, "fields": {"name": "방울", "kind": "ORNAMENT", "slot": null, "price": 0, "image": "", "is_default": true}},
+  {"model": "shop.item", "pk": 2, "fields": {"name": "별", "kind": "ORNAMENT", "slot": null, "price": 0, "image": "", "is_default": true}},
+  {"model": "shop.item", "pk": 3, "fields": {"name": "책", "kind": "ORNAMENT", "slot": null, "price": 0, "image": "", "is_default": true}},
+  {"model": "shop.item", "pk": 4, "fields": {"name": "선물", "kind": "ORNAMENT", "slot": null, "price": 0, "image": "", "is_default": true}},
+  {"model": "shop.item", "pk": 5, "fields": {"name": "양말", "kind": "ORNAMENT", "slot": null, "price": 0, "image": "", "is_default": true}},
+  {"model": "shop.item", "pk": 6, "fields": {"name": "기본 별 토퍼", "kind": "DECORATION", "slot": "TOPPER", "price": 0, "image": "", "is_default": true}},
+
+  {"model": "shop.item", "pk": 11, "fields": {"name": "눈사람", "kind": "ORNAMENT", "slot": null, "price": 20, "image": "", "is_default": false}},
+  {"model": "shop.item", "pk": 12, "fields": {"name": "지팡이 사탕", "kind": "ORNAMENT", "slot": null, "price": 20, "image": "", "is_default": false}},
+  {"model": "shop.item", "pk": 13, "fields": {"name": "진저브레드", "kind": "ORNAMENT", "slot": null, "price": 30, "image": "", "is_default": false}},
+  {"model": "shop.item", "pk": 14, "fields": {"name": "루돌프", "kind": "ORNAMENT", "slot": null, "price": 40, "image": "", "is_default": false}},
+
+  {"model": "shop.item", "pk": 21, "fields": {"name": "리본 토퍼", "kind": "DECORATION", "slot": "TOPPER", "price": 40, "image": "", "is_default": false}},
+  {"model": "shop.item", "pk": 22, "fields": {"name": "천사 토퍼", "kind": "DECORATION", "slot": "TOPPER", "price": 60, "image": "", "is_default": false}},
+  {"model": "shop.item", "pk": 31, "fields": {"name": "눈 내리는 밤", "kind": "DECORATION", "slot": "BACKGROUND", "price": 50, "image": "", "is_default": false}},
+  {"model": "shop.item", "pk": 32, "fields": {"name": "오로라", "kind": "DECORATION", "slot": "BACKGROUND", "price": 60, "image": "", "is_default": false}}
+]

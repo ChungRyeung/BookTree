@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}{{ book.title }} · BookTree{% endblock %}
+{% block content %}
+{% include 'includes/book_card.html' %}
+<p>{{ book.publisher }}</p>
+<p>{{ book.description|linebreaksbr }}</p>
+<p>{{ book.gift_count }}번 선물됐어요</p>
+
+<section>
+  <h2>리뷰 {{ book.review_count }}</h2>
+  {% if not book.review_count %}<p>첫 리뷰를 남겨 주세요</p>{% endif %}
+
+  {% if my_review %}
+  <article class="review review--mine">
+    <p>{{ my_review.user.nickname }} · {{ my_review.created_at|date:"Y.m.d" }} · ★ {{ my_review.rating }}</p>
+    <p>{{ my_review.content|linebreaksbr }}</p>
+    {# 수정·삭제 버튼은 BE-09에서 연결 #}
+  </article>
+  {% endif %}
+
+  {% for review in reviews %}
+  <article class="review">
+    <p>{{ review.user.nickname }} · {{ review.created_at|date:"Y.m.d" }} · ★ {{ review.rating }}</p>
+    <p>{{ review.content|linebreaksbr }}</p>
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}
