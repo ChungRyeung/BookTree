@@ -151,3 +151,111 @@ class MessageCreateTests(RollingPaperTestBase):
     def test_get_or_post_requires_login(self):
         self.client.logout()
         self.assertEqual(self.client.get(self.write_url()).status_code, 302)
+
+
+class MyTreeTests(RollingPaperTestBase):
+    """S04 내 트리 (BE-07)"""
+
+    def test_shows_received_ornaments_with_links(self):
+        msg = Message.objects.create(sender=self.friend, receiver=self.me, book=self.book,
+                                     kind='RECOMMEND', content='추천!', ornament=self.bauble)
+        res = self.client.get(reverse('home'))
+        self.assertEqual(res.context['received_count'], 1)
+        self.assertContains(res, reverse('rollingpaper:detail', args=[msg.pk]))
+
+    def test_eight_per_page(self):
+        for i in range(9):
+            Message.objects.create(sender=self.friend, receiver=self.me, book=self.book,
+                                   kind='RECOMMEND', content=str(i), ornament=self.bauble)
+        res = self.client.get(reverse('home'), {'page': 2})
+        self.assertEqual(len(res.context['page_obj']), 1)
+
+
+class MessageDetailTests(RollingPaperTestBase):
+    """S09 / S11 메시지 상세 + 열람 권한 (FR-05, FR-06, NFR-03)"""
+
+    def setUp(self):
+        super().setUp()
+        self.stranger = User.objects.create_user('elf', password=PASSWORD, nickname='요정')
+        self.msg = Message.objects.create(sender=self.me, receiver=self.friend, book=self.book,
+                                          kind='QUOTE', quote='인용', content='비밀 내용', ornament=self.bauble)
+        self.url = reverse('rollingpaper:detail', args=[self.msg.pk])
+
+    def test_sender_sees_edit_buttons(self):
+        res = self.client.get(self.url)
+        self.assertTemplateUsed(res, 'rollingpaper/message_detail_sender.html')
+        self.assertContains(res, reverse('rollingpaper:update', args=[self.msg.pk]))
+
+    def test_receiver_sees_book_link(self):
+        self.client.force_login(self.friend)
+        res = self.client.get(self.url)
+        self.assertTemplateUsed(res, 'rollingpaper/message_detail_owner.html')
+        self.assertContains(res, reverse('books:detail', args=[self.book.pk]))
+
+    def test_stranger_cannot_read(self):
+        self.client.force_login(self.stranger)
+        res = self.client.get(self.url)
+        self.assertEqual(res.status_code, 403)
+        self.assertNotContains(res, '비밀 내용', status_code=403)
+
+    def test_friend_tree_links_only_my_ornaments(self):
+        other = Message.objects.create(sender=self.stranger, receiver=self.friend, book=self.book,
+                                       kind='RECOMMEND', content='남의 것', ornament=self.bauble)
+        res = self.client.get(reverse('rollingpaper:tree', args=[self.friend.username]))
+        self.assertContains(res, self.url)
+        self.assertNotContains(res, reverse('rollingpaper:detail', args=[other.pk]))
+
+    def test_missing_message_404(self):
+        self.assertEqual(self.client.get(reverse('rollingpaper:detail', args=[9999])).status_code, 404)
+
+    def test_login_required(self):
+        self.client.logout()
+        res = self.client.get(self.url)
+        self.assertRedirects(res, f"{reverse('accounts:login')}?next={self.url}")
+
+
+class MessageUpdateDeleteTests(RollingPaperTestBase):
+    """S08 수정 / S10 삭제 (FR-05, NFR-03)"""
+
+    def setUp(self):
+        super().setUp()
+        self.msg = Message.objects.create(sender=self.me, receiver=self.friend, book=self.book,
+                                          kind='QUOTE', quote='인용', content='처음', ornament=self.bauble)
+
+    def edit(self, **data):
+        base = {'kind': 'QUOTE', 'quote': '인용', 'content': '고침', 'ornament': self.bauble.pk}
+        return self.client.post(reverse('rollingpaper:update', args=[self.msg.pk]), {**base, **data})
+
+    def test_sender_can_edit(self):
+        res = self.edit()
+        self.assertRedirects(res, reverse('rollingpaper:detail', args=[self.msg.pk]))
+        self.msg.refresh_from_db()
+        self.assertEqual(self.msg.content, '고침')
+
+    def test_edit_cannot_change_book(self):
+        other = Book.objects.create(title='다른 책', author='누군가', publisher='어딘가')
+        self.edit(book=other.pk)
+        self.msg.refresh_from_db()
+        self.assertEqual(self.msg.book, self.book)
+
+    def test_edit_to_recommend_clears_quote(self):
+        self.edit(kind='RECOMMEND')
+        self.msg.refresh_from_db()
+        self.assertEqual(self.msg.quote, '')
+
+    def test_receiver_cannot_edit_or_delete(self):
+        self.client.force_login(self.friend)
+        self.assertEqual(self.edit().status_code, 403)
+        res = self.client.post(reverse('rollingpaper:delete', args=[self.msg.pk]))
+        self.assertEqual(res.status_code, 403)
+        self.assertTrue(Message.objects.filter(pk=self.msg.pk).exists())
+
+    def test_delete_get_only_confirms(self):
+        res = self.client.get(reverse('rollingpaper:delete', args=[self.msg.pk]))
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(Message.objects.filter(pk=self.msg.pk).exists())
+
+    def test_delete_post_removes_and_redirects(self):
+        res = self.client.post(reverse('rollingpaper:delete', args=[self.msg.pk]))
+        self.assertRedirects(res, reverse('rollingpaper:tree', args=[self.friend.username]))
+        self.assertFalse(Message.objects.filter(pk=self.msg.pk).exists())

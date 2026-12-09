@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}받은 메시지 · BookTree{% endblock %}
+{% block content %}
+<p>From. {{ message.sender.nickname }}</p>
+<p>{{ message.book.title }} / {{ message.book.author }}</p>
+{% if message.quote %}<blockquote>{{ message.quote }}</blockquote>{% endif %}
+<p>{{ message.content|linebreaksbr }}</p>
+<p>{{ message.created_at|date:"Y.m.d H:i" }}</p>
+
+<a href="{% url 'books:detail' message.book.pk %}">책 정보 보기</a>
+<a href="{% url 'home' %}">내 트리로</a>
+{% endblock %}

@@ -1,6 +1,12 @@
 {% extends 'base.html' %}
+{% block title %}내 트리 · BookTree{% endblock %}
 {% block content %}
-<h1>{{ user.nickname }}의 트리</h1>
+{% include 'includes/tree.html' with ornaments=page_obj %}
+<p>받은 오너먼트 {{ received_count }}개</p>
+{% if not received_count %}<p>아직 받은 오너먼트가 없어요. 친구에게 트리 주소를 알려 주세요.</p>{% endif %}
+
+{% include 'includes/pagination.html' %}
+
 <form method="post" action="{% url 'accounts:logout' %}">
   {% csrf_token %}
   <button type="submit">로그아웃</button>

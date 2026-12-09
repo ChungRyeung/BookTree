@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}오너먼트 떼기 · BookTree{% endblock %}
+{% block content %}
+<p>{{ message.receiver.nickname }}님 트리에서 이 오너먼트를 뗄까요?</p>
+<p>떼면 되돌릴 수 없어요.</p>
+<form method="post">
+  {% csrf_token %}
+  <button type="submit">떼기</button>
+</form>
+<a href="{% url 'rollingpaper:detail' message.pk %}">취소</a>
+{% endblock %}

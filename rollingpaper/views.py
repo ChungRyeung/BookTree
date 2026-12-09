@@ -8,6 +8,7 @@ from accounts.models import User
 from books.models import Book
 
 from .forms import MessageForm
+from .models import Message
 
 ORNAMENTS_PER_PAGE = 8  # 한 화면에 오너먼트 8개 (FR-04)
 
@@ -95,3 +96,61 @@ def message_create(request, username, book_id):
     return render(request, 'rollingpaper/message_form.html', {
         'form': form, 'tree_owner': friend, 'book': book,
     })
+
+
+def get_own_message_or_403(request, pk):
+    """수정·삭제는 작성자만 할 수 있다 (FR-05, NFR-03)."""
+    message = get_object_or_404(Message, pk=pk)
+    if message.sender != request.user:
+        raise PermissionDenied('내가 쓴 메시지만 고칠 수 있어요.')
+    return message
+
+
+def message_detail(request, pk):
+    """S09 내가 쓴 메시지 / S11 받은 메시지 (FR-05, FR-06, interface.md 3.2)
+
+    같은 URL이지만 보는 사람에 따라 화면이 달라진다.
+    """
+    message = get_object_or_404(Message.objects.select_related('sender', 'receiver', 'book', 'ornament'), pk=pk)
+    if request.user == message.sender:
+        template = 'rollingpaper/message_detail_sender.html'  # S09
+    elif request.user == message.receiver:
+        template = 'rollingpaper/message_detail_owner.html'  # S11
+    else:
+        # 남의 메시지 내용은 트리 주인과 작성자만 볼 수 있다 (FR-06).
+        return render(request, 'rollingpaper/message_forbidden.html', status=403)
+    return render(request, template, {'message': message})
+
+
+def message_update(request, pk):
+    """S08 화면 재사용, 메시지 수정 (FR-05)
+
+    도서는 폼에 없어서 바꿀 수 없다.
+    """
+    message = get_own_message_or_403(request, pk)
+    if request.method == 'POST':
+        form = MessageForm(request.POST, instance=message, user=request.user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, '메시지를 고쳤어요')
+            return redirect('rollingpaper:detail', pk=message.pk)
+    else:
+        form = MessageForm(instance=message, user=request.user)
+
+    return render(request, 'rollingpaper/message_form.html', {
+        'form': form, 'tree_owner': message.receiver, 'book': message.book, 'is_edit': True,
+    })
+
+
+def message_delete(request, pk):
+    """S10 삭제 확인 (FR-05)
+
+    GET은 확인 화면만, 실제 삭제는 POST로만 한다.
+    """
+    message = get_own_message_or_403(request, pk)
+    if request.method == 'POST':
+        receiver = message.receiver
+        message.delete()
+        messages.success(request, '오너먼트를 떼었어요')
+        return redirect('rollingpaper:tree', username=receiver.username)
+    return render(request, 'rollingpaper/message_delete.html', {'message': message})

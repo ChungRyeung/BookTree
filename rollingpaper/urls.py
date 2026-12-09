@@ -9,5 +9,7 @@ urlpatterns = [
     path('trees/<str:username>/', views.tree_detail, name='tree'),
     path('trees/<str:username>/draw/', views.draw_book, name='draw'),
     path('trees/<str:username>/write/<int:book_id>/', views.message_create, name='create'),
-    # 메시지 상세·수정·삭제는 BE-07에서 추가
+    path('messages/<int:pk>/', views.message_detail, name='detail'),
+    path('messages/<int:pk>/edit/', views.message_update, name='update'),
+    path('messages/<int:pk>/delete/', views.message_delete, name='delete'),
 ]

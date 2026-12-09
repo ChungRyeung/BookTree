@@ -7,6 +7,6 @@
 <form method="post">
   {% csrf_token %}
   {{ form.as_p }}
-  <button type="submit">트리에 걸기</button>
+  <button type="submit">{% if is_edit %}고치기{% else %}트리에 걸기{% endif %}</button>
 </form>
 {% endblock %}

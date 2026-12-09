@@ -4,13 +4,7 @@
 {% include 'includes/tree.html' with ornaments=page_obj %}
 <p>받은 오너먼트 {{ received_count }}개</p>
 
-{% if page_obj.has_other_pages %}
-<nav>
-  {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">이전</a>{% endif %}
-  {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
-  {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">다음</a>{% endif %}
-</nav>
-{% endif %}
+{% include 'includes/pagination.html' %}
 
 <a href="{% url 'rollingpaper:draw' tree_owner.username %}">책 뽑고 오너먼트 달기</a>
 {% endblock %}
