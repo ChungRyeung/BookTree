@@ -14,7 +14,7 @@
   <nav class="tab-bar">
     <a href="{% url 'home' %}">내 트리</a>
     <a href="#">친구 찾기</a>
-    <a href="#">책장</a>
+    <a href="{% url 'books:list' %}">책장</a>
     <a href="#">상점</a>
     <a href="{% url 'accounts:mypage' %}">마이</a>
   </nav>
