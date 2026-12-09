@@ -6,4 +6,5 @@
   {{ form.as_p }}
   <button type="submit">로그인</button>
 </form>
+<p>처음이신가요? <a href="{% url 'accounts:signup' %}">회원가입</a></p>
 {% endblock %}

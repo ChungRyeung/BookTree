@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}마이페이지 · BookTree{% endblock %}
+{% block content %}
+<h1>{{ profile.nickname }}</h1>
+<p>@{{ profile.username }} · {{ profile.points }}P</p>
+<ul>
+  <li>받은 오너먼트 {{ received_count }}</li>
+  <li>보낸 오너먼트 {{ sent_count }}</li>
+  <li>연속 출석 {{ streak }}일</li>
+</ul>
+
+<nav>
+  <a href="?tab=received"{% if tab == 'received' %} aria-current="page"{% endif %}>받은 메시지</a>
+  <a href="?tab=sent"{% if tab == 'sent' %} aria-current="page"{% endif %}>보낸 메시지</a>
+</nav>
+
+<ul>
+  {% for message in message_list %}
+  <li>
+    {{ message.ornament.name }} ·
+    {% if tab == 'received' %}{{ message.sender.nickname }}{% else %}{{ message.receiver.nickname }}{% endif %} ·
+    {{ message.book.title }} / {{ message.book.author }} ·
+    {{ message.content|truncatechars:40 }} ·
+    {{ message.created_at|date:"Y.m.d" }}
+  </li>
+  {% empty %}
+  <li>아직 메시지가 없어요.</li>
+  {% endfor %}
+</ul>
+
+<form method="post" action="{% url 'accounts:logout' %}">
+  {% csrf_token %}
+  <button type="submit">로그아웃</button>
+</form>
+{% endblock %}
