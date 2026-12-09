@@ -1,25 +1,20 @@
-# BookTree 데이터베이스 설계
+# BookTree DB 설계
 
-| 항목 | 내용 |
-| --- | --- |
-| 문서 | `back- docs/db/database.md` |
-| 버전 | v0.1.0 |
-| 작성일 | 2026-12-04 |
-| 수정일 | 2026-12-07 |
-| 작성자 | @hohy9898-byte (Backend · DB) |
-| 기준 문서 | `dev_docs/BookTree_SRS.md` v0.1.0 (4. 데이터 요구사항) |
-| DB | SQLite |
+- 작성: @hohy9898-byte (Backend, DB)
+- 작성일: 2026-12-04 / 수정: 2026-12-07
+- 참고: `dev_docs/BookTree_SRS.md` 4장 데이터 요구사항
+- DB: SQLite
 
----
+## 1. 기본 방향
 
-## 1. 설계 원칙
+SRS 데이터 요구사항을 보면서 테이블을 잡았고, 정하면서 기준으로 삼은 건 이 정도다.
 
-- 기능별 Django App에 모델을 나눈다: `accounts`, `books`, `rollingpaper`, `attendance`, `shop` (NFR-05).
-- 사용자 모델은 프로젝트 시작 시점에 커스텀 User(`AbstractUser`)로 만든다. `AUTH_USER_MODEL = "accounts.User"`
-- 회원 1명 = 트리 1개이므로 **Tree 테이블은 두지 않는다.** User가 트리 역할을 한다.
-- 집계 값(평균 별점, 리뷰 수, 선물된 횟수)은 컬럼으로 저장하지 않고 `annotate(Avg, Count)`로 계산한다.
-- 무결성 규칙(NFR-04)은 폼 검증과 함께 **DB 제약(`UniqueConstraint`, `CheckConstraint`)으로 한 번 더 막는다.**
-- 메시지·리뷰에 쓰인 도서는 `on_delete=PROTECT`로 삭제를 막는다.
+- 모델은 기능별 앱에 나눠 둔다. accounts, books, rollingpaper, attendance, shop (NFR-05)
+- User는 처음부터 `AbstractUser`를 상속한 커스텀 모델로 만든다. 나중에 바꾸려면 마이그레이션이 꼬인다고 해서 시작할 때 정했다. `AUTH_USER_MODEL = "accounts.User"`
+- Tree 테이블은 만들지 않았다. 회원 한 명당 트리가 딱 하나라서 User가 곧 트리다. 테이블을 따로 두면 가입할 때마다 같이 만들어 줘야 하고 조인만 늘어난다.
+- 평균 별점, 리뷰 수, 선물된 횟수는 컬럼으로 저장하지 않고 조회할 때 `annotate`로 계산한다. 저장해 두면 리뷰나 메시지가 바뀔 때마다 같이 고쳐야 하는데 그걸 빠뜨릴까 봐.
+- 무결성 규칙(NFR-04)은 폼에서 한 번 막고, DB 제약조건(`UniqueConstraint`, `CheckConstraint`)으로 한 번 더 막는다. 폼을 거치지 않는 경로(admin, shell, 코드 실수)도 있어서.
+- 메시지나 리뷰에 쓰인 책은 `on_delete=PROTECT`로 지우지 못하게 했다.
 
 ## 2. ERD
 
@@ -42,29 +37,29 @@
                └───────────┘
 ```
 
-## 3. 모델 상세
+## 3. 모델
 
 ### 3.1 accounts
 
-#### User (`AbstractUser` 상속)
+User (`AbstractUser` 상속)
 
 | 필드 | 타입 | 제약 / 기본값 | 설명 |
 | --- | --- | --- | --- |
-| username | CharField(150) | unique | 아이디 (AbstractUser 기본) |
-| password | | | Django 기본 |
-| nickname | CharField(12) | 2~12자 (폼 검증), 중복 허용 | 트리 제목·작성자 이름 |
+| username | CharField(150) | unique | 아이디 (기본 필드) |
+| password | | | 기본 필드 |
+| nickname | CharField(12) | 2~12자(폼), 중복 허용 | 트리 제목, 작성자 이름 |
 | points | PositiveIntegerField | default 0 | 보유 포인트 |
-| topper | FK → Item | PROTECT, null 허용 | 적용 중인 토퍼 |
-| background | FK → Item | SET_NULL, null 허용 | 적용 중인 배경 |
-| date_joined | DateTimeField | | 가입일 (AbstractUser 기본) |
+| topper | FK → Item | PROTECT, null | 지금 달린 토퍼 |
+| background | FK → Item | SET_NULL, null | 지금 깔린 배경 |
+| date_joined | DateTimeField | | 가입일 (기본 필드) |
 
 - 제약: `CheckConstraint(points >= 0)`
-- SRS의 "보유 아이템.적용 여부" 대신 **적용 중인 장식을 User의 `topper`, `background` 칸으로 들고 있는다.** 칸이 하나씩이므로 "같은 세부 분류는 하나만 적용"(FR-11)이 구조로 보장된다.
-- 가입 시 처리: 기본 토퍼(`Item.is_default=True, slot=TOPPER`)를 `topper`에 넣는다.
+- SRS에는 보유 아이템마다 "적용 여부"를 두는 걸로 되어 있었다. 그런데 그렇게 하면 토퍼 두 개가 동시에 적용되는 걸 따로 막아야 한다. 그래서 User에 `topper`, `background` 칸을 하나씩 두는 걸로 바꿨다. 칸이 하나라서 같은 분류는 하나만 적용된다는 규칙(FR-11)이 저절로 지켜진다.
+- 가입할 때 기본 토퍼(`is_default=True, slot=TOPPER`)를 `topper`에 넣어 준다.
 
 ### 3.2 books
 
-#### Book
+Book
 
 | 필드 | 타입 | 제약 / 기본값 | 설명 |
 | --- | --- | --- | --- |
@@ -73,116 +68,121 @@
 | publisher | CharField(100) | | 출판사 |
 | description | TextField | blank | 소개 |
 | cover | ImageField | blank, null | 표지. 없으면 템플릿에서 기본 표지 |
-| created_at | DateTimeField | auto_now_add | 등록일 (최신 등록순 정렬) |
+| created_at | DateTimeField | auto_now_add | 등록일 (최신순 정렬용) |
 
-- 데이터는 fixture(`books/fixtures/books.json`) 또는 admin으로 입력한다.
+책 데이터는 fixture(`books/fixtures/books.json`)나 admin으로 넣는다.
 
-#### Review
+Review
 
 | 필드 | 타입 | 제약 / 기본값 | 설명 |
 | --- | --- | --- | --- |
-| user | FK → User | CASCADE, related_name=`reviews` | 작성자 |
-| book | FK → Book | PROTECT, related_name=`reviews` | 도서 |
+| user | FK → User | CASCADE, `reviews` | 작성자 |
+| book | FK → Book | PROTECT, `reviews` | 도서 |
 | rating | PositiveSmallIntegerField | 1~5 | 별점 |
-| content | TextField | 1~500자 (폼 검증) | 내용 |
+| content | TextField | 1~500자(폼) | 내용 |
 | created_at | DateTimeField | auto_now_add | 작성일 |
 | updated_at | DateTimeField | auto_now | 수정일 |
 
-- 제약: `UniqueConstraint(user, book)`, `CheckConstraint(rating BETWEEN 1 AND 5)`
-- 정렬: `-created_at`
+- 제약: `UniqueConstraint(user, book)`로 한 책에 리뷰 하나, `CheckConstraint`로 별점 1~5
+- 정렬은 최신순
 
 ### 3.3 rollingpaper
 
-#### Message
+Message
 
 | 필드 | 타입 | 제약 / 기본값 | 설명 |
 | --- | --- | --- | --- |
-| sender | FK → User | CASCADE, related_name=`sent_messages` | 작성자 |
-| receiver | FK → User | CASCADE, related_name=`received_messages` | 받는 사람 (트리 주인) |
-| book | FK → Book | PROTECT, related_name=`messages` | 뽑은 도서 (수정 불가) |
-| kind | CharField(10) | choices: `QUOTE`(문장 인용), `RECOMMEND`(책 추천) | 메시지 형식 |
-| quote | CharField(150) | blank | 인용 문장. `RECOMMEND`면 빈 값으로 저장 |
-| content | TextField | 1~300자 (폼 검증) | 메시지 |
+| sender | FK → User | CASCADE, `sent_messages` | 쓴 사람 |
+| receiver | FK → User | CASCADE, `received_messages` | 받는 사람 (트리 주인) |
+| book | FK → Book | PROTECT, `messages` | 뽑은 책 (수정 불가) |
+| kind | CharField(10) | `QUOTE` / `RECOMMEND` | 문장 인용 / 책 추천 |
+| quote | CharField(150) | blank | 인용 문장. 추천이면 빈 값 |
+| content | TextField | 1~300자(폼) | 메시지 |
 | ornament | FK → Item | PROTECT | 오너먼트 모양 |
-| reply_to | FK → self | SET_NULL, null 허용 | 답장 대상 (FR-14, P2) |
+| reply_to | FK → self | SET_NULL, null | 답장 대상 (FR-14, P2) |
 | created_at | DateTimeField | auto_now_add | 작성일 |
 | updated_at | DateTimeField | auto_now | 수정일 |
 
-- 제약: `CheckConstraint(~Q(sender=F("receiver")))` — 본인 트리에 달기 금지
-- 삭제는 실제 삭제(hard delete). 선물된 횟수는 남아 있는 메시지만 센다.
-- 트리 화면 정렬: `created_at` 오름차순, 8개씩 페이지. 마이페이지 목록: `-created_at`
-- 오너먼트 검증(폼): `ornament.is_default` 이거나 작성자가 `UserItem`으로 가진 오너먼트여야 한다.
+- 제약: `CheckConstraint(~Q(sender=F("receiver")))`. 자기 트리에 다는 건 DB에서도 막는다.
+- 삭제는 그냥 지운다(hard delete). 선물된 횟수는 남아 있는 메시지만 센다.
+- 트리에서는 오래된 순으로 8개씩, 마이페이지 목록은 최신순.
+- 오너먼트는 기본 오너먼트이거나 쓴 사람이 산 것이어야 한다. 이건 폼에서 검사한다.
 
 ### 3.4 shop
 
-#### Item
+Item
 
 | 필드 | 타입 | 제약 / 기본값 | 설명 |
 | --- | --- | --- | --- |
 | name | CharField(50) | | 이름 |
-| kind | CharField(12) | choices: `ORNAMENT`, `DECORATION` | 종류 |
-| slot | CharField(12) | choices: `TOPPER`, `BACKGROUND`, null 허용 | 트리 장식 세부 분류 |
+| kind | CharField(12) | `ORNAMENT` / `DECORATION` | 종류 |
+| slot | CharField(12) | `TOPPER` / `BACKGROUND`, null | 장식 세부 분류 |
 | price | PositiveIntegerField | | 가격 (P) |
 | image | ImageField | | 미리보기 이미지 |
-| is_default | BooleanField | default False | 기본 지급 아이템 여부 |
+| is_default | BooleanField | default False | 기본 지급 여부 |
 
 - 제약
-  - `CheckConstraint(Q(is_default=True) | Q(price__gte=20, price__lte=60))`
-  - `CheckConstraint(Q(kind="ORNAMENT", slot__isnull=True) | Q(kind="DECORATION", slot__isnull=False))`
-- **기본 오너먼트 5종(방울, 별, 책, 선물, 양말)과 기본 토퍼도 Item 행으로 넣는다** (`is_default=True`, fixture `shop/fixtures/items.json`). 그래서 `Message.ornament`는 항상 Item FK 하나로 통일된다.
-- 기본 아이템은 상점 목록에서 제외한다.
+  - 기본 아이템이 아니면 가격은 20~60P
+  - 오너먼트면 slot이 비어 있고, 장식이면 slot이 꼭 있어야 한다
+- 기본 오너먼트 5종(방울, 별, 책, 선물, 양말)과 기본 토퍼도 Item 행으로 넣었다(`is_default=True`, `shop/fixtures/items.json`). 기본 오너먼트만 코드 상수로 두면 Message.ornament가 "상수 또는 Item"이 돼서 복잡해진다. 전부 Item으로 넣으니까 FK 하나로 끝난다.
+- 상점 목록에서는 기본 아이템을 뺀다.
 
-#### UserItem (보유 아이템)
+UserItem (보유 아이템)
 
 | 필드 | 타입 | 제약 / 기본값 | 설명 |
 | --- | --- | --- | --- |
-| user | FK → User | CASCADE, related_name=`owned_items` | 회원 |
+| user | FK → User | CASCADE, `owned_items` | 회원 |
 | item | FK → Item | PROTECT | 아이템 |
 | created_at | DateTimeField | auto_now_add | 구매일 |
 
-- 제약: `UniqueConstraint(user, item)` — 중복 구매 금지
-- 기본 아이템은 UserItem 행 없이 모두가 가진 것으로 본다.
+- 제약: `UniqueConstraint(user, item)`. 같은 걸 두 번 못 산다.
+- 기본 아이템은 UserItem 행 없이 모두가 가진 걸로 본다. 회원마다 5~6줄씩 넣을 필요가 없어서.
 
 ### 3.5 attendance
 
-#### Attendance
+Attendance
 
 | 필드 | 타입 | 제약 / 기본값 | 설명 |
 | --- | --- | --- | --- |
-| user | FK → User | CASCADE, related_name=`attendances` | 회원 |
-| date | DateField | | 출석일 (Asia/Seoul 기준) |
+| user | FK → User | CASCADE, `attendances` | 회원 |
+| date | DateField | | 출석일 (한국 시간) |
 | streak | PositiveIntegerField | | 이 날 기준 연속 출석 일수 |
 | created_at | DateTimeField | auto_now_add | |
 
-- 제약: `UniqueConstraint(user, date)` — 같은 날 중복 출석 금지
-- `streak` = 어제 기록이 있으면 어제 `streak + 1`, 없으면 1
-- 현재 연속 출석 일수: 오늘 또는 어제 기록의 `streak`, 둘 다 없으면 0
+- 제약: `UniqueConstraint(user, date)`. 하루에 한 번만.
+- `streak`는 어제 기록이 있으면 어제 값 + 1, 없으면 1.
+- 지금 연속 출석 일수는 오늘이나 어제 기록의 `streak`를 쓰고, 둘 다 없으면 0. 매번 날짜를 거슬러 세지 않으려고 streak를 저장해 뒀다.
 
-#### PointLog (포인트 내역)
+PointLog (포인트 내역)
 
 | 필드 | 타입 | 제약 / 기본값 | 설명 |
 | --- | --- | --- | --- |
-| user | FK → User | CASCADE, related_name=`point_logs` | 회원 |
-| amount | IntegerField | 0 아님 | 변동 포인트 (지급 +, 사용 −) |
-| reason | CharField(10) | choices: `DAILY`(+3), `STREAK7`(+10), `XMAS`(+25), `PURCHASE` | 사유 |
-| date | DateField | | 발생일 (Asia/Seoul) |
-| item | FK → Item | SET_NULL, null 허용 | 구매한 아이템 (`PURCHASE`일 때) |
-| created_at | DateTimeField | auto_now_add | 일시 |
+| user | FK → User | CASCADE, `point_logs` | 회원 |
+| amount | IntegerField | 0 아님 | 지급은 +, 사용은 − |
+| reason | CharField(10) | `DAILY`(+3) / `STREAK7`(+10) / `XMAS`(+25) / `PURCHASE` | 사유 |
+| date | DateField | | 발생일 (한국 시간) |
+| item | FK → Item | SET_NULL, null | 구매한 아이템 |
+| created_at | DateTimeField | auto_now_add | |
 
-- 제약: `UniqueConstraint(user, reason, date, condition=~Q(reason="PURCHASE"))` — 같은 조건 같은 날 중복 지급 금지
+- 제약: 구매가 아닌 지급은 같은 사유로 하루에 한 번만. `UniqueConstraint(user, reason, date, condition=~Q(reason="PURCHASE"))`. 구매는 하루에 여러 번 할 수 있어서 조건부로 걸었다.
 
 ## 4. 무결성 처리
 
-### 4.1 출석과 포인트 지급
+### 4.1 출석과 포인트
 
-- 미들웨어에서 로그인 요청마다 오늘(Asia/Seoul) 출석 여부를 확인한다. `user_logged_in` 시그널만 쓰면 세션이 유지된 채 다음 날 접속하는 경우를 놓친다.
-- 세션에 마지막 확인 날짜를 저장해 하루 한 번만 DB를 조회한다.
-- 처리는 `transaction.atomic()` 안에서 한다.
-  1. `Attendance` 생성 (`IntegrityError`면 이미 출석 → 종료)
-  2. `PointLog(DAILY, +3)`, `streak % 7 == 0`이면 `STREAK7 +10`, 12월 25일이면 `XMAS +25`
-  3. `User.points`에 합계를 `F()`로 더한다.
+출석은 미들웨어에서 로그인한 요청마다 오늘 출석했는지 확인하는 방식으로 하려고 한다. 로그인할 때(`user_logged_in` 시그널)만 처리하면, 로그인 상태를 유지한 채 다음 날 들어오는 경우 로그인을 다시 안 하니까 출석이 안 찍힌다.
+
+매 요청마다 DB를 보면 낭비라서 세션에 마지막으로 확인한 날짜를 넣어 두고 하루 한 번만 조회한다.
+
+처리는 `transaction.atomic()` 안에서 한다.
+
+1. Attendance를 만든다. `IntegrityError`가 나면 이미 출석한 거라 끝낸다.
+2. PointLog에 DAILY +3을 넣고, `streak % 7 == 0`이면 STREAK7 +10, 12월 25일이면 XMAS +25도 넣는다.
+3. User.points에 합계를 `F()`로 더한다.
 
 ### 4.2 아이템 구매
+
+포인트 확인과 차감을 따로 하면 동시에 두 번 눌렀을 때 둘 다 통과할 수 있다. 그래서 "포인트가 가격 이상일 때만 깎기"를 UPDATE 한 번으로 처리했다.
 
 ```python
 with transaction.atomic():
@@ -190,21 +190,19 @@ with transaction.atomic():
                           .update(points=F("points") - item.price)
     if not updated:
         raise NotEnoughPoints
-    UserItem.objects.create(user=user, item=item)   # 이미 보유 → IntegrityError → 롤백
+    UserItem.objects.create(user=user, item=item)   # 이미 있으면 IntegrityError → 롤백
     PointLog.objects.create(user=user, amount=-item.price, reason="PURCHASE",
                             date=today, item=item)
 ```
 
 ### 4.3 권한 (NFR-03)
 
-| 대상 | 허용 |
-| --- | --- |
-| 메시지 내용 열람 | `sender` 또는 `receiver` |
-| 메시지 수정·삭제 | `sender` |
-| 리뷰 수정·삭제 | `user` |
-| 메시지 작성 | `request.user != receiver` |
+- 메시지 내용 읽기: 쓴 사람, 받은 사람
+- 메시지 수정, 삭제: 쓴 사람
+- 리뷰 수정, 삭제: 쓴 사람
+- 메시지 쓰기: 트리 주인이 아닌 사람
 
-## 5. 주요 조회
+## 5. 자주 쓰는 조회
 
 ```python
 # 책장 / 도서 상세: 평균 별점, 리뷰 수, 선물된 횟수
@@ -214,7 +212,7 @@ Book.objects.annotate(
     gift_count=Count("messages", distinct=True),
 )
 
-# 많이 고른 책 상위 5권 (동률이면 제목 가나다순)
+# 많이 고른 책 상위 5권 (같으면 제목순)
 .order_by("-gift_count", "title")[:5]
 
 # 별점 높은 순 (리뷰 없는 책은 맨 뒤)
@@ -225,20 +223,20 @@ User.objects.exclude(pk=me.pk) \
     .filter(Q(nickname__icontains=q) | Q(username__icontains=q)) \
     .annotate(received_count=Count("received_messages"))
 
-# 메시지 작성 시 오너먼트 선택 목록
+# 메시지 쓸 때 고를 수 있는 오너먼트
 Item.objects.filter(kind="ORNAMENT") \
     .filter(Q(is_default=True) | Q(useritem__user=me)).distinct()
 ```
 
+리뷰와 메시지를 한 번에 조인하면 개수가 곱해져서 `distinct=True`를 붙였다.
+
 ## 6. 초기 데이터 (NFR-06)
 
-| 파일 | 내용 |
-| --- | --- |
-| `books/fixtures/books.json` | 도서 목록 |
-| `shop/fixtures/items.json` | 기본 오너먼트 5종, 기본 토퍼, 판매 아이템 |
+- `books/fixtures/books.json`: 도서 목록
+- `shop/fixtures/items.json`: 기본 오너먼트 5종, 기본 토퍼, 판매 아이템
 
 ```
 python manage.py loaddata items books
 ```
 
-`items`를 먼저 넣어야 회원가입 시 기본 토퍼를 지정할 수 있다.
+items를 먼저 넣어 둬야 가입할 때 기본 토퍼를 달아 줄 수 있다.
