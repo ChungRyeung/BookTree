@@ -48,7 +48,8 @@
 | 남의 메시지 | `rollingpaper/message_forbidden.html` | 없음 (403) |
 | S12 마이페이지 | `accounts/mypage.html` | `profile`, `received_count`, `sent_count`, `streak`, `tab` (received/sent), `message_list` |
 | S13 책장 | `books/book_list.html` | `top5`, `books`, `sort` (popular/rating/new), `q` |
-| S14 도서 상세 | `books/book_detail.html` | `book`, `my_review`, `reviews` |
+| S14 도서 상세 | `books/book_detail.html` | `book`, `my_review`, `reviews`. 내 리뷰가 없으면 "리뷰 쓰기" 링크, 있으면 수정 링크와 삭제 POST 폼(`confirm()`) |
+| S15 리뷰 쓰기·수정 | `books/review_form.html` | `form` (rating 라디오 1~5, content), `book`, 수정일 때 `is_edit` |
 | 오류 | `403.html`, `404.html` | 없음 (DEBUG=False일 때만 보임) |
 
 공용 조각
@@ -99,6 +100,6 @@ python manage.py seed_demo
 
 P1이라 뷰가 아직 없다. 하단 탭의 "상점" 링크가 `#`인 이유다.
 
-- S15 리뷰 쓰기, S16 출석 체크, S17 상점, S18 구매 확인, S19 꾸미기
+- S16 출석 체크, S17 상점, S18 구매 확인, S19 꾸미기
 
 이 화면들도 URL과 넘기는 값은 interface.md 3.3~3.5에 정해 두었으니 디자인은 먼저 해도 된다.
