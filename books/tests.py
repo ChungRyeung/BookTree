@@ -1,3 +1,10 @@
+import json
+import tempfile
+from io import StringIO
+from pathlib import Path
+
+from django.core.management import CommandError, call_command
+from django.db import IntegrityError
 from django.test import TestCase
 from django.urls import reverse
 
@@ -5,7 +12,7 @@ from accounts.models import User
 from rollingpaper.models import Message
 from shop.models import Item
 
-from .models import Book, Review
+from .models import Book, Excerpt, Review
 
 
 class BookTestBase(TestCase):
@@ -109,3 +116,66 @@ class BookDetailTests(BookTestBase):
     def test_login_required(self):
         self.client.logout()
         self.assertEqual(self.client.get(reverse('books:list')).status_code, 302)
+
+
+class LoadExcerptsTests(TestCase):
+    """발췌문 모델과 load_excerpts 명령 (CR-001)"""
+
+    def setUp(self):
+        self.book = Book.objects.create(title='데미안', author='헤르만 헤세', publisher='민음사')
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmpdir.cleanup)
+
+    def load(self, data):
+        path = Path(self.tmpdir.name) / 'excerpts.json'
+        path.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+        out = StringIO()
+        call_command('load_excerpts', str(path), stdout=out)
+        return out.getvalue()
+
+    def entry(self, excerpts, title='데미안', author='헤르만 헤세'):
+        return {'title': title, 'author': author, 'excerpts': excerpts}
+
+    def contents(self):
+        return list(self.book.excerpts.values_list('content', flat=True))
+
+    def test_loads_in_order(self):
+        self.load([self.entry(['하나', '둘', '셋'])])
+        self.assertEqual(self.contents(), ['하나', '둘', '셋'])
+        self.assertEqual(list(self.book.excerpts.values_list('order', flat=True)), [1, 2, 3])
+
+    def test_reload_replaces(self):
+        self.load([self.entry(['하나', '둘', '셋', '넷'])])
+        self.load([self.entry(['가', '나', '다'])])
+        self.assertEqual(self.contents(), ['가', '나', '다'])
+
+    def test_unknown_book_skipped(self):
+        out = self.load([self.entry(['하나'], title='없는 책')])
+        self.assertIn('등록된 책이 없어서', out)
+        self.assertFalse(Excerpt.objects.exists())
+
+    def test_too_long_excerpt_not_saved(self):
+        out = self.load([self.entry(['짧은 글', '가' * 601, '또 짧은 글', '셋째'])])
+        self.assertIn('저장하지 않았어요', out)
+        self.assertEqual(self.contents(), ['짧은 글', '또 짧은 글', '셋째'])
+
+    def test_warns_on_count_but_saves(self):
+        out = self.load([self.entry(['하나'])])
+        self.assertIn('권장 3~5개', out)
+        self.assertEqual(self.contents(), ['하나'])
+
+    def test_bad_file(self):
+        with self.assertRaises(CommandError):
+            call_command('load_excerpts', str(Path(self.tmpdir.name) / 'none.json'), stdout=StringIO())
+
+    def test_example_file_matches_fixture(self):
+        """저장소에 올린 예시 파일이 실제로 불러와지는지"""
+        call_command('loaddata', 'books', verbosity=0)
+        out = StringIO()
+        call_command('load_excerpts', 'data/excerpts.example.json', stdout=out)
+        self.assertIn('도서 1권, 발췌문 3개', out.getvalue())
+
+    def test_unique_order_per_book(self):
+        Excerpt.objects.create(book=self.book, order=1, content='하나')
+        with self.assertRaises(IntegrityError):
+            Excerpt.objects.create(book=self.book, order=1, content='둘')

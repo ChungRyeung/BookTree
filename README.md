@@ -25,3 +25,53 @@
 | --- | --- |
 | Frontend · 형상 관리 | [@ChungRyeung] |
 | Backend · DB | [@hohy9898-byte] |
+
+## 로컬 실행
+
+Python 3.11 기준입니다.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+copy .env.example .env
+```
+
+`.env`의 `SECRET_KEY`를 아무 긴 문자열로 바꿉니다. AI 인용 추천을 쓰려면 `LLM_BASE_URL`, `LLM_API_KEY`도 채웁니다. 비워 두면 추천 기능만 동작하지 않습니다.
+
+```powershell
+python manage.py migrate
+python manage.py loaddata items books
+python manage.py runserver
+```
+
+http://127.0.0.1:8000/ 에서 확인합니다.
+
+### 시연용 데이터
+
+```powershell
+python manage.py seed_demo
+```
+
+`demo_santa` 등 회원 5명과 메시지 16개가 만들어집니다. 비밀번호는 `rollingpaper/management/commands/seed_demo.py`의 `DEMO_PASSWORD`입니다. 다시 만들려면 `--reset`을 붙입니다.
+
+### 발췌문
+
+실제 발췌문은 저작권 때문에 저장소에 올리지 않습니다. 팀에서 받은 파일을 `data/excerpts.json`으로 저장한 뒤 불러옵니다. 형식은 `data/excerpts.example.json`을 참고합니다.
+
+```powershell
+python manage.py load_excerpts data/excerpts.json
+```
+
+### 테스트
+
+```powershell
+python manage.py test
+```
+
+## 문서
+
+- 요구사항: `dev_docs/BookTree_SRS.md`
+- 백엔드 설계: `back- docs/db/database.md`, `back- docs/interface/interface.md`
+- 진행 현황: `back- docs/progress.md`
+- 단계별 구현 노트: `back- docs/impl/`

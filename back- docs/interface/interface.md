@@ -44,7 +44,7 @@ templates/
   accounts/  books/  rollingpaper/  attendance/  shop/
 ```
 
-트리 그림은 내 트리, 친구 트리, 꾸미기 세 군데에 나와서 하나로 뺐다. 비로그인 화면(S01~S03)은 하단 탭이 없는 `base_guest.html`을 쓰고, 탭의 현재 위치는 뷰가 넘기는 `active_tab`으로 표시한다.
+트리 그림은 내 트리, 친구 트리, 꾸미기 세 군데에 나와서 하나로 뺐다. 비로그인 화면(S01~S03)은 하단 탭이 없는 `base_guest.html`을 쓰고, 탭의 현재 위치는 `active_tab`으로 표시한다. 처음엔 뷰마다 넘기려고 했는데 빠뜨리기 쉬워서 context processor(`config/context_processors.py`)에서 URL 이름을 보고 한 번에 정하게 바꿨다. 값은 `tree` / `search` / `books` / `shop` / `my` 중 하나이고, 비로그인 화면은 `None`이다.
 
 ### 2.3 모든 화면에 넘기는 값
 
@@ -52,6 +52,7 @@ templates/
 
 - `user`: 로그인 사용자 (Django 기본)
 - `messages`: 한 번만 뜨는 알림 (Django messages)
+- `active_tab`: 하단 탭 현재 위치 (2.2). 메시지 상세처럼 보는 사람마다 다른 화면은 뷰에서 덮어쓴다.
 - `attendance_notice`: 오늘 처음 출석했을 때만 `{points, streak}`. S04 위쪽 출석 알림에 쓴다 (FR-08).
 
 ### 2.4 오류
