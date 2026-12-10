@@ -2,14 +2,18 @@ import time
 
 from django.conf import settings
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
+from django.core.exceptions import PermissionDenied
+from django.db import IntegrityError
 from django.db.models import F, Q
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from . import quotes
-from .models import Book, QuoteLog
+from .forms import ReviewForm
+from .models import Book, QuoteLog, Review
 
 # 책장 정렬 방식 (FR-02). 동률이면 제목 가나다순.
 SORT_ORDERS = {
@@ -58,6 +62,66 @@ def book_detail(request, pk):
         'reviews': reviews,
     }
     return render(request, 'books/book_detail.html', context)
+
+
+def review_create(request, pk):
+    """S15 리뷰 쓰기 (FR-12, interface.md 3.3)
+
+    한 책에 리뷰는 하나라서, 이미 썼으면 수정 화면으로 보낸다.
+    """
+    book = get_object_or_404(Book, pk=pk)
+    mine = Review.objects.filter(user=request.user, book=book).first()
+    if mine:
+        return redirect('books:review_update', pk=mine.pk)
+
+    if request.method == 'POST':
+        form = ReviewForm(request.POST)
+        if form.is_valid():
+            review = form.save(commit=False)
+            review.user, review.book = request.user, book
+            try:
+                review.save()
+            except IntegrityError:
+                # 두 번 눌러서 거의 동시에 들어온 경우. 먼저 저장된 리뷰를 고치게 한다.
+                mine = Review.objects.get(user=request.user, book=book)
+                return redirect('books:review_update', pk=mine.pk)
+            messages.success(request, '리뷰를 남겼어요')
+            return redirect('books:detail', pk=book.pk)
+    else:
+        form = ReviewForm()
+    return render(request, 'books/review_form.html', {'form': form, 'book': book})
+
+
+def get_own_review_or_403(request, pk):
+    """리뷰 수정·삭제는 쓴 사람만 (NFR-03)."""
+    review = get_object_or_404(Review.objects.select_related('book'), pk=pk)
+    if review.user != request.user:
+        raise PermissionDenied('내가 쓴 리뷰만 고칠 수 있어요.')
+    return review
+
+
+def review_update(request, pk):
+    """리뷰 수정 (FR-12). S15 화면을 같이 쓴다."""
+    review = get_own_review_or_403(request, pk)
+    if request.method == 'POST':
+        form = ReviewForm(request.POST, instance=review)
+        if form.is_valid():
+            form.save()
+            messages.success(request, '리뷰를 고쳤어요')
+            return redirect('books:detail', pk=review.book_id)
+    else:
+        form = ReviewForm(instance=review)
+    return render(request, 'books/review_form.html', {'form': form, 'book': review.book, 'is_edit': True})
+
+
+@require_POST
+def review_delete(request, pk):
+    """리뷰 삭제 (FR-12). 확인은 화면에서 JS confirm()으로 한다."""
+    review = get_own_review_or_403(request, pk)
+    book_id = review.book_id
+    review.delete()
+    messages.success(request, '리뷰를 지웠어요')
+    return redirect('books:detail', pk=book_id)
 
 
 def quote_error(status, code, message, remaining=None):

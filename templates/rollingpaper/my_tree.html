@@ -1,11 +1,14 @@
 {% extends 'base.html' %}
 {% block title %}내 트리 · BookTree{% endblock %}
 {% block content %}
+{% if attendance_notice %}<p class="attendance-notice">오늘 출석했어요! +{{ attendance_notice.points }}P · 연속 {{ attendance_notice.streak }}일</p>{% endif %}
 {% include 'includes/tree.html' with ornaments=page_obj %}
 <p>받은 오너먼트 {{ received_count }}개</p>
 {% if not received_count %}<p>아직 받은 오너먼트가 없어요. 친구에게 트리 주소를 알려 주세요.</p>{% endif %}
 
 {% include 'includes/pagination.html' %}
+
+<a href="{% url 'shop:decorate' %}">트리 꾸미기</a>
 
 <form method="post" action="{% url 'accounts:logout' %}">
   {% csrf_token %}

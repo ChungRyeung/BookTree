@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}상점 · BookTree{% endblock %}
+{% block content %}
+<h1>상점</h1>
+<p>내 포인트 {{ points }}P</p>
+
+<nav>
+  <a href="?category=all"{% if category == 'all' %} aria-current="page"{% endif %}>전체</a>
+  <a href="?category=ornament"{% if category == 'ornament' %} aria-current="page"{% endif %}>오너먼트</a>
+  <a href="?category=decoration"{% if category == 'decoration' %} aria-current="page"{% endif %}>트리 장식</a>
+</nav>
+
+<ul>
+  {% for item in items %}
+  <li>
+    {{ item.name }} · {{ item.price }}P ·
+    {% if item.status == 'APPLIED' %}적용 중
+    {% elif item.status == 'OWNED' %}보유
+    {% else %}<a href="{% url 'shop:buy' item.pk %}">사기</a>{% endif %}
+  </li>
+  {% empty %}
+  <li>아이템이 없어요.</li>
+  {% endfor %}
+</ul>
+
+<a href="{% url 'shop:decorate' %}">트리 꾸미기</a>
+{% endblock %}

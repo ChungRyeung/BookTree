@@ -30,6 +30,7 @@
 모든 화면에서 쓸 수 있는 값
 - `user`: 로그인한 회원 (`user.nickname`, `user.points`)
 - `messages`: 한 번 뜨는 알림. "오너먼트를 걸었어요" 같은 문구가 여기로 온다. 지금은 `base.html`에서 출력한다.
+- `attendance_notice`: 오늘 처음 출석했을 때만 내 트리(S04)에서 `{points, streak, rewards}`. 한 번 보여 주면 사라진다. 지금 `my_tree.html` 맨 위에 한 줄로 띄운다.
 - `active_tab`: 하단 탭 현재 위치. `tree` / `search` / `books` / `shop` / `my` 중 하나, 비로그인 화면은 없음. 지금 `base.html`은 현재 탭 링크에 `aria-current="page"`를 붙여 두었다.
 
 | 화면 | 템플릿 | 넘기는 값 |
@@ -48,7 +49,12 @@
 | 남의 메시지 | `rollingpaper/message_forbidden.html` | 없음 (403) |
 | S12 마이페이지 | `accounts/mypage.html` | `profile`, `received_count`, `sent_count`, `streak`, `tab` (received/sent), `message_list` |
 | S13 책장 | `books/book_list.html` | `top5`, `books`, `sort` (popular/rating/new), `q` |
-| S14 도서 상세 | `books/book_detail.html` | `book`, `my_review`, `reviews` |
+| S14 도서 상세 | `books/book_detail.html` | `book`, `my_review`, `reviews`. 내 리뷰가 없으면 "리뷰 쓰기" 링크, 있으면 수정 링크와 삭제 POST 폼(`confirm()`) |
+| S15 리뷰 쓰기·수정 | `books/review_form.html` | `form` (rating 라디오 1~5, content), `book`, 수정일 때 `is_edit` |
+| S16 출석 체크 | `attendance/calendar.html` | `year`, `month`, `weeks` (주마다 7일, 날마다 `date`, `in_month`, `attended`, `is_today`, `is_xmas`), `prev_ym`, `next_ym`, `streak`, `days_to_bonus`, `rules` (`label`, `points`). 달력은 일요일부터 |
+| S17 상점 | `shop/item_list.html` | `items` (기본 아이템 빼고, 아이템마다 `status` = `ON_SALE`/`OWNED`/`APPLIED`), `category` (all/ornament/decoration), `points` |
+| S18 구매 확인 | `shop/item_buy.html` | `item`, `points`, `after_points`, `shortage` (0이면 살 수 있음), `owned`, 실패하면 `error` |
+| S19 꾸미기 | `shop/decorate.html` | `form` (topper 라디오, background 라디오와 "배경 없음"), `toppers`, `backgrounds` (기본 + 산 것), `topper`, `background`, `tree_owner`. 미리보기는 JS로, 저장만 POST |
 | 오류 | `403.html`, `404.html` | 없음 (DEBUG=False일 때만 보임) |
 
 공용 조각
@@ -97,8 +103,6 @@ python manage.py seed_demo
 
 ## 6. 아직 없는 화면
 
-P1이라 뷰가 아직 없다. 하단 탭의 "상점" 링크가 `#`인 이유다.
+P1 화면(S15~S19)까지 뷰와 초안 템플릿이 다 생겼다. 하단 탭 "상점"도 이제 `/shop/`으로 간다.
 
-- S15 리뷰 쓰기, S16 출석 체크, S17 상점, S18 구매 확인, S19 꾸미기
-
-이 화면들도 URL과 넘기는 값은 interface.md 3.3~3.5에 정해 두었으니 디자인은 먼저 해도 된다.
+남은 건 P2인 답장 오너먼트와, GMS 연동 전이라 502만 오는 AI 추천 API다.

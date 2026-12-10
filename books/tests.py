@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from django.core.management import CommandError, call_command
 from django.db import IntegrityError
+from django.db.models import ProtectedError
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 from django.urls import reverse
@@ -313,3 +314,87 @@ class QuoteRecommendTests(TestCase):
         res = self.client.post(self.url)
         self.assertEqual(res.status_code, 502)
         self.assertEqual(self.usage(), 0)
+
+
+class ReviewTests(TestCase):
+    """S15 리뷰 쓰기·수정·삭제 (FR-12, NFR-03, NFR-04)"""
+
+    def setUp(self):
+        self.me = User.objects.create_user('elf', password='pw-booktree-1', nickname='엘프')
+        self.other = User.objects.create_user('santa', password='pw-booktree-1', nickname='산타')
+        self.book = Book.objects.create(title='데미안', author='헤르만 헤세', publisher='민음사')
+        self.client.force_login(self.me)
+
+    def create(self, **data):
+        return self.client.post(reverse('books:review_create', args=[self.book.pk]),
+                                {'rating': 4, 'content': '좋았다', **data})
+
+    def test_create(self):
+        res = self.create()
+        self.assertRedirects(res, reverse('books:detail', args=[self.book.pk]))
+        review = Review.objects.get()
+        self.assertEqual((review.user, review.rating, review.content), (self.me, 4, '좋았다'))
+
+    def test_detail_shows_stats_and_my_review_first(self):
+        Review.objects.create(user=self.other, book=self.book, rating=2, content='별로')
+        self.create(rating=4)
+        res = self.client.get(reverse('books:detail', args=[self.book.pk]))
+        self.assertEqual(res.context['book'].review_count, 2)
+        self.assertEqual(res.context['book'].avg_rating, 3)
+        self.assertEqual(res.context['my_review'].user, self.me)
+        self.assertNotContains(res, reverse('books:review_create', args=[self.book.pk]))
+
+    def test_second_review_goes_to_edit(self):
+        self.create()
+        mine = Review.objects.get()
+        res = self.client.get(reverse('books:review_create', args=[self.book.pk]))
+        self.assertRedirects(res, reverse('books:review_update', args=[mine.pk]))
+        self.create(content='또 씀')
+        self.assertEqual(Review.objects.count(), 1)
+
+    def test_validation(self):
+        for bad in ({'rating': 0}, {'rating': 6}, {'content': ''}, {'content': '   '}, {'content': '가' * 501}):
+            res = self.create(**bad)
+            self.assertEqual(res.status_code, 200, bad)
+        self.assertFalse(Review.objects.exists())
+        self.create(content='가' * 500)
+        self.assertEqual(Review.objects.count(), 1)
+
+    def test_update(self):
+        self.create()
+        review = Review.objects.get()
+        res = self.client.post(reverse('books:review_update', args=[review.pk]), {'rating': 5, 'content': '다시 보니 최고'})
+        self.assertRedirects(res, reverse('books:detail', args=[self.book.pk]))
+        review.refresh_from_db()
+        self.assertEqual((review.rating, review.content), (5, '다시 보니 최고'))
+
+    def test_delete_only_by_post(self):
+        self.create()
+        review = Review.objects.get()
+        url = reverse('books:review_delete', args=[review.pk])
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.assertRedirects(self.client.post(url), reverse('books:detail', args=[self.book.pk]))
+        self.assertFalse(Review.objects.exists())
+
+    def test_others_cannot_edit_or_delete(self):
+        review = Review.objects.create(user=self.other, book=self.book, rating=3, content='남의 리뷰')
+        self.assertEqual(self.client.get(reverse('books:review_update', args=[review.pk])).status_code, 403)
+        self.assertEqual(self.client.post(reverse('books:review_update', args=[review.pk]),
+                                          {'rating': 1, 'content': '바꿈'}).status_code, 403)
+        self.assertEqual(self.client.post(reverse('books:review_delete', args=[review.pk])).status_code, 403)
+        review.refresh_from_db()
+        self.assertEqual(review.content, '남의 리뷰')
+
+    def test_missing_book_or_review_404(self):
+        self.assertEqual(self.client.get(reverse('books:review_create', args=[9999])).status_code, 404)
+        self.assertEqual(self.client.get(reverse('books:review_update', args=[9999])).status_code, 404)
+
+    def test_login_required(self):
+        self.client.logout()
+        url = reverse('books:review_create', args=[self.book.pk])
+        self.assertRedirects(self.client.get(url), f"{reverse('accounts:login')}?next={url}")
+
+    def test_book_with_review_cannot_be_deleted(self):
+        self.create()
+        with self.assertRaises(ProtectedError):
+            self.book.delete()

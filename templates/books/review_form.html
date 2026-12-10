@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}리뷰 {% if is_edit %}고치기{% else %}쓰기{% endif %} · BookTree{% endblock %}
+{% block content %}
+<p>{{ book.title }} / {{ book.author }}</p>
+
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">{% if is_edit %}고치기{% else %}남기기{% endif %}</button>
+</form>
+<a href="{% url 'books:detail' book.pk %}">취소</a>
+{% endblock %}

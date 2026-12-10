@@ -9,12 +9,17 @@
 <section>
   <h2>리뷰 {{ book.review_count }}</h2>
   {% if not book.review_count %}<p>첫 리뷰를 남겨 주세요</p>{% endif %}
+  {% if not my_review %}<a href="{% url 'books:review_create' book.pk %}">리뷰 쓰기</a>{% endif %}
 
   {% if my_review %}
   <article class="review review--mine">
     <p>{{ my_review.user.nickname }} · {{ my_review.created_at|date:"Y.m.d" }} · ★ {{ my_review.rating }}</p>
     <p>{{ my_review.content|linebreaksbr }}</p>
-    {# 수정·삭제 버튼은 BE-09에서 연결 #}
+    <a href="{% url 'books:review_update' my_review.pk %}">수정</a>
+    <form method="post" action="{% url 'books:review_delete' my_review.pk %}" onsubmit="return confirm('리뷰를 지울까요?')">
+      {% csrf_token %}
+      <button type="submit">삭제</button>
+    </form>
   </article>
   {% endif %}
 
