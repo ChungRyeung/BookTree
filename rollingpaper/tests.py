@@ -1,3 +1,7 @@
+from io import StringIO
+
+from django.core.management import CommandError, call_command
+from django.db.models import F
 from django.test import TestCase
 from django.urls import reverse
 
@@ -5,6 +9,7 @@ from accounts.models import User
 from books.models import Book
 from shop.models import Item, UserItem
 
+from .management.commands.seed_demo import DEMO_PASSWORD
 from .models import Message
 
 PASSWORD = 'pw-booktree-1'
@@ -259,3 +264,48 @@ class MessageUpdateDeleteTests(RollingPaperTestBase):
         res = self.client.post(reverse('rollingpaper:delete', args=[self.msg.pk]))
         self.assertRedirects(res, reverse('rollingpaper:tree', args=[self.friend.username]))
         self.assertFalse(Message.objects.filter(pk=self.msg.pk).exists())
+
+
+class SeedDemoTests(TestCase):
+    """시연용 더미 데이터 명령 (이슈 #32)"""
+
+    def seed(self, *args):
+        call_command('seed_demo', *args, stdout=StringIO())
+
+    def test_creates_users_and_messages(self):
+        self.seed()
+        self.assertEqual(User.objects.filter(username__startswith='demo_').count(), 5)
+        self.assertEqual(Message.objects.count(), 16)
+        santa = User.objects.get(username='demo_santa')
+        self.assertEqual(santa.received_messages.count(), 10)  # 트리 2페이지
+        self.assertIsNotNone(santa.topper)
+
+    def test_demo_users_can_login(self):
+        self.seed()
+        self.assertTrue(self.client.login(username='demo_elf', password=DEMO_PASSWORD))
+        self.assertEqual(self.client.get(reverse('home'), {'page': 2}).status_code, 200)
+
+    def test_messages_follow_rules(self):
+        self.seed()
+        self.assertFalse(Message.objects.filter(sender=F('receiver')).exists())
+        self.assertFalse(Message.objects.filter(kind='RECOMMEND').exclude(quote='').exists())
+        # 산 적 없는 오너먼트는 쓰지 않는다 (rudolph만 눈사람을 가짐).
+        bought = Message.objects.filter(ornament__is_default=False)
+        self.assertFalse(bought.exclude(sender__username='demo_rudolph').exists())
+
+    def test_twice_without_reset_fails(self):
+        self.seed()
+        with self.assertRaises(CommandError):
+            self.seed()
+
+    def test_reset_keeps_real_accounts(self):
+        User.objects.create_user('santa', password='pw-real-1', nickname='진짜산타')
+        self.seed()
+        self.seed('--reset')
+        self.assertTrue(User.objects.filter(username='santa').exists())
+
+    def test_reset_recreates(self):
+        self.seed()
+        self.seed('--reset')
+        self.assertEqual(User.objects.filter(username__startswith='demo_').count(), 5)
+        self.assertEqual(Message.objects.count(), 16)
