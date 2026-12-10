@@ -4,4 +4,6 @@ from . import views
 
 app_name = 'attendance'
 
-urlpatterns = []
+urlpatterns = [
+    path('', views.attendance_calendar, name='calendar'),
+]

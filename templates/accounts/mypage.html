@@ -6,7 +6,7 @@
 <ul>
   <li>받은 오너먼트 {{ received_count }}</li>
   <li>보낸 오너먼트 {{ sent_count }}</li>
-  <li>연속 출석 {{ streak }}일</li>
+  <li><a href="{% url 'attendance:calendar' %}">연속 출석 {{ streak }}일</a></li>
 </ul>
 
 <nav>

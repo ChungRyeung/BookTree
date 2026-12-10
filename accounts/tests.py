@@ -79,7 +79,7 @@ class AccessTests(TestCase):
         response = self.client.get(reverse('accounts:mypage'))
         self.assertEqual(response.context['profile'], self.user)
         self.assertEqual(response.context['tab'], 'received')
-        self.assertEqual(response.context['streak'], 0)
+        self.assertEqual(response.context['streak'], 1)  # 들어오면서 오늘 출석이 찍힌다 (FR-08)
 
     def test_logout_only_by_post(self):
         self.client.force_login(self.user)

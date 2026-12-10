@@ -27,3 +27,15 @@ def active_tab(request):
         return {'active_tab': None}
     tab = TAB_BY_VIEW.get(match.view_name) or TAB_BY_NAMESPACE.get(match.namespace)
     return {'active_tab': tab}
+
+
+def attendance_notice(request):
+    """오늘 처음 출석했을 때 내 트리(S04) 위에 한 번 띄울 알림 (FR-08, interface.md 2.3)
+
+    AttendanceMiddleware가 세션에 넣어 둔 걸 내 트리를 그릴 때 꺼내고 지운다.
+    다른 화면에서는 건드리지 않아서, 로그인 직후 다른 화면에 먼저 가도 알림이 남아 있다.
+    """
+    match = getattr(request, 'resolver_match', None)
+    if match is None or match.view_name != 'home' or not hasattr(request, 'session'):
+        return {}
+    return {'attendance_notice': request.session.pop('attendance_notice', None)}

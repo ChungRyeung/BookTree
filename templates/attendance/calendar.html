@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}출석 체크 · BookTree{% endblock %}
+{% block content %}
+<h1>출석 체크</h1>
+<p>연속 출석 {{ streak }}일 · {{ days_to_bonus }}일 더 오면 보너스</p>
+
+<nav>
+  <a href="?ym={{ prev_ym }}">이전 달</a>
+  {{ year }}년 {{ month }}월
+  <a href="?ym={{ next_ym }}">다음 달</a>
+</nav>
+
+<table>
+  <thead><tr><th>일</th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th><th>토</th></tr></thead>
+  <tbody>
+    {% for week in weeks %}
+    <tr>
+      {% for day in week %}
+      <td{% if not day.in_month %} class="other-month"{% endif %}>
+        {{ day.date.day }}{% if day.attended %} ✓{% endif %}{% if day.is_today %} (오늘){% endif %}{% if day.is_xmas %} 🎄{% endif %}
+      </td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2>포인트 받는 법</h2>
+<ul>
+  {% for rule in rules %}<li>{{ rule.label }} +{{ rule.points }}P</li>{% endfor %}
+</ul>
+{% endblock %}
