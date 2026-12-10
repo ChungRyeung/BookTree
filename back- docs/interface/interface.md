@@ -229,7 +229,7 @@ templates/
 
 처리 순서
 1. 로그인 확인. 안 했으면 401 JSON. `LoginRequiredMiddleware`는 로그인 화면으로 redirect 해서 JS가 HTML을 받게 되니까, 이 뷰만 `@login_not_required`를 붙이고 안에서 직접 확인한다.
-2. 책이 없으면 404, 발췌문이 없으면 422. 여기까지는 횟수를 안 깎는다.
+2. 책이 없으면 404, 발췌문이 없으면 422. `.env`에 LLM 설정이 없으면 502. 여기까지는 횟수를 안 깎는다.
 3. 하루 횟수를 1 올린다. 이미 20회면 429 (database.md 4.4).
 4. LLM 호출, 10초 timeout.
 5. 받은 문장을 검증한다 (database.md 4.5).

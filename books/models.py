@@ -68,3 +68,40 @@ class Excerpt(models.Model):
 
     def __str__(self):
         return f'{self.book.title} #{self.order}'
+
+
+class QuoteUsage(models.Model):
+    """AI 인용 추천 하루 사용 횟수 (CR-001, database.md 3.2, 4.4)
+
+    QuoteLog 행 수로 세면 동시에 온 요청이 같이 통과할 수 있어서
+    횟수만 따로 들고 조건부 UPDATE로 올린다.
+    """
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='quote_usages')
+    date = models.DateField()  # 한국 시간 기준
+    count = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'date'], name='unique_quote_usage_per_day'),
+            models.CheckConstraint(condition=models.Q(count__lte=20), name='quote_usage_max_20'),
+        ]
+
+
+class QuoteLog(models.Model):
+    """AI 인용 추천 기록 (CR-001, database.md 3.2)
+
+    추천 문장 내용은 저장하지 않는다. 발췌문 원문이 기록에 쌓이지 않게.
+    """
+    class Status(models.TextChoices):
+        OK = 'OK', '성공'
+        TIMEOUT = 'TIMEOUT', '시간 초과'
+        LLM_ERROR = 'LLM_ERROR', 'LLM 호출 실패'
+        BAD_RESPONSE = 'BAD_RESPONSE', '응답 형식 오류'
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='quote_logs')
+    book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name='quote_logs')
+    status = models.CharField(max_length=12, choices=Status.choices)
+    result_count = models.PositiveSmallIntegerField(default=0)
+    model = models.CharField(max_length=50)
+    elapsed_ms = models.PositiveIntegerField(null=True)
+    created_at = models.DateTimeField(auto_now_add=True)

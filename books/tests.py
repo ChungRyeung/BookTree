@@ -1,18 +1,22 @@
 import json
 import tempfile
+from datetime import timedelta
 from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
 
 from django.core.management import CommandError, call_command
 from django.db import IntegrityError
-from django.test import TestCase
+from django.test import Client, TestCase, override_settings
+from django.utils import timezone
 from django.urls import reverse
 
 from accounts.models import User
 from rollingpaper.models import Message
 from shop.models import Item
 
-from .models import Book, Excerpt, Review
+from . import quotes
+from .models import Book, Excerpt, QuoteLog, QuoteUsage, Review
 
 
 class BookTestBase(TestCase):
@@ -179,3 +183,133 @@ class LoadExcerptsTests(TestCase):
         Excerpt.objects.create(book=self.book, order=1, content='하나')
         with self.assertRaises(IntegrityError):
             Excerpt.objects.create(book=self.book, order=1, content='둘')
+
+
+LLM_ON = {'LLM_BASE_URL': 'https://llm.test', 'LLM_API_KEY': 'test-key', 'QUOTE_DAILY_LIMIT': 20}
+
+
+def llm_reply(*quotes_):
+    """call_llm이 돌려줄 가짜 응답 텍스트"""
+    return json.dumps({'quotes': [{'text': t, 'reason': '이유'} for t in quotes_]}, ensure_ascii=False)
+
+
+@override_settings(**LLM_ON)
+class QuoteRecommendTests(TestCase):
+    """AI 인용 추천 API (CR-001, interface.md 3.6). LLM은 mock으로 바꾼다."""
+
+    def setUp(self):
+        self.user = User.objects.create_user('elf', password='pw-booktree-1', nickname='엘프')
+        self.book = Book.objects.create(title='데미안', author='헤르만 헤세', publisher='민음사')
+        Excerpt.objects.create(book=self.book, order=1, content='첫 번째 발췌문이다.\n둘째 줄도 있다.')
+        Excerpt.objects.create(book=self.book, order=2, content='두 번째 발췌문이다.')
+        self.url = reverse('books:quotes', args=[self.book.pk])
+        self.client.force_login(self.user)
+
+    def post(self, reply=None, side_effect=None):
+        with patch('books.quotes.call_llm', return_value=reply, side_effect=side_effect) as mock:
+            res = self.client.post(self.url)
+        self.mock = mock
+        return res
+
+    def usage(self):
+        u = QuoteUsage.objects.filter(user=self.user).first()
+        return u.count if u else 0
+
+    def test_success(self):
+        res = self.post(llm_reply('첫 번째 발췌문이다.', '두 번째 발췌문이다.'))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual([q['text'] for q in res.json()['quotes']], ['첫 번째 발췌문이다.', '두 번째 발췌문이다.'])
+        self.assertEqual(res.json()['remaining'], 19)
+        log = QuoteLog.objects.get()
+        self.assertEqual((log.status, log.result_count), ('OK', 2))
+
+    def test_made_up_and_rewritten_quotes_are_dropped(self):
+        res = self.post(llm_reply('발췌문에 없는 문장', '두 번째 발췌문이었다.', '두 번째 발췌문이다.'))
+        self.assertEqual([q['text'] for q in res.json()['quotes']], ['두 번째 발췌문이다.'])
+
+    def test_line_breaks_do_not_break_matching(self):
+        res = self.post(llm_reply('첫 번째 발췌문이다. 둘째 줄도 있다.'))
+        self.assertEqual(len(res.json()['quotes']), 1)
+
+    def test_long_duplicate_and_extra_quotes_filtered(self):
+        Excerpt.objects.create(book=self.book, order=3, content='가' * 200)
+        res = self.post(llm_reply('가' * 151, '두 번째 발췌문이다.', '두 번째 발췌문이다.',
+                                  '첫 번째 발췌문이다.', '둘째 줄도 있다.', '가' * 10))
+        texts = [q['text'] for q in res.json()['quotes']]
+        self.assertEqual(texts, ['두 번째 발췌문이다.', '첫 번째 발췌문이다.', '둘째 줄도 있다.'])
+
+    def test_fenced_json_is_accepted(self):
+        res = self.post('```json\n' + llm_reply('두 번째 발췌문이다.') + '\n```')
+        self.assertEqual(res.status_code, 200)
+
+    def test_prompt_contains_excerpts(self):
+        self.post(llm_reply())
+        prompt = self.mock.call_args.args[1]
+        self.assertIn('[2] 두 번째 발췌문이다.', prompt)
+        self.assertEqual(self.mock.call_args.kwargs['timeout'], 10)
+
+    def test_timeout(self):
+        res = self.post(side_effect=quotes.LLMTimeout)
+        self.assertEqual((res.status_code, res.json()['error']['code']), (504, 'TIMEOUT'))
+        self.assertEqual(self.usage(), 1)  # 실패해도 횟수는 돌려주지 않는다 (CR-001 가정 2)
+
+    def test_llm_error_and_bad_json(self):
+        res = self.post(side_effect=quotes.LLMError)
+        self.assertEqual((res.status_code, res.json()['error']['code']), (502, 'LLM_ERROR'))
+        res = self.post('그냥 문장')
+        self.assertEqual(res.status_code, 502)
+        self.assertEqual(QuoteLog.objects.filter(status='BAD_RESPONSE').count(), 1)
+
+    def test_no_excerpt_does_not_use_quota(self):
+        book = Book.objects.create(title='빈 책', author='누군가', publisher='어딘가')
+        with patch('books.quotes.call_llm') as mock:
+            res = self.client.post(reverse('books:quotes', args=[book.pk]))
+        self.assertEqual((res.status_code, res.json()['error']['code']), (422, 'NO_EXCERPT'))
+        mock.assert_not_called()
+        self.assertEqual(self.usage(), 0)
+
+    def test_daily_limit(self):
+        for _ in range(20):
+            self.assertEqual(self.post(llm_reply()).status_code, 200)
+        res = self.post(llm_reply())
+        self.assertEqual((res.status_code, res.json()['error']['code']), (429, 'DAILY_LIMIT'))
+        self.assertEqual(res.json()['remaining'], 0)
+        self.assertEqual(self.usage(), 20)
+        self.mock.assert_not_called()
+
+    def test_quota_resets_next_day(self):
+        QuoteUsage.objects.create(user=self.user, date=timezone.localdate() - timedelta(days=1), count=20)
+        self.assertEqual(self.post(llm_reply()).json()['remaining'], 19)
+
+    def test_quota_is_per_user(self):
+        QuoteUsage.objects.create(user=self.user, date=timezone.localdate(), count=20)
+        other = User.objects.create_user('santa', password='pw-booktree-1', nickname='산타')
+        self.client.force_login(other)
+        self.assertEqual(self.post(llm_reply()).status_code, 200)
+
+    def test_db_blocks_over_limit(self):
+        with self.assertRaises(IntegrityError):
+            QuoteUsage.objects.create(user=self.user, date=timezone.localdate(), count=21)
+
+    def test_login_required_json(self):
+        self.client.logout()
+        res = self.post(llm_reply())
+        self.assertEqual((res.status_code, res.json()['error']['code']), (401, 'LOGIN_REQUIRED'))
+
+    def test_get_not_allowed(self):
+        self.assertEqual(self.client.get(self.url).status_code, 405)
+
+    def test_csrf_required(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+        self.assertEqual(client.post(self.url).status_code, 403)
+
+    def test_missing_book(self):
+        res = self.client.post(reverse('books:quotes', args=[9999]))
+        self.assertEqual((res.status_code, res.json()['error']['code']), (404, 'BOOK_NOT_FOUND'))
+
+    @override_settings(LLM_BASE_URL='', LLM_API_KEY='')
+    def test_not_configured_keeps_quota(self):
+        res = self.client.post(self.url)
+        self.assertEqual(res.status_code, 502)
+        self.assertEqual(self.usage(), 0)

@@ -72,7 +72,7 @@
 
 ## 4. AI 인용 추천 (FE-14)
 
-API는 아직 만드는 중이다. 형식은 interface.md 3.6에 정해 두었고 바뀌면 바로 알려 줄게.
+API는 만들어 두었다(`cr001-quote-api`). 다만 GMS 연결 전이라 지금은 발췌문이 있는 책이면 항상 502 `LLM_ERROR`가 온다. 오류 화면부터 먼저 만들어 보기 좋다. 형식은 interface.md 3.6이고 바뀌면 바로 알려 줄게.
 
 - S08에서 `fetch`로 `POST /books/<book_id>/quotes/`를 부른다. URL은 `{% url 'books:quotes' book.pk %}`.
 - 헤더 `X-CSRFToken`에 CSRF 토큰을 넣는다. 본문은 없다.
