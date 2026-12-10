@@ -8,6 +8,8 @@
 
 {% include 'includes/pagination.html' %}
 
+<a href="{% url 'shop:decorate' %}">트리 꾸미기</a>
+
 <form method="post" action="{% url 'accounts:logout' %}">
   {% csrf_token %}
   <button type="submit">로그아웃</button>

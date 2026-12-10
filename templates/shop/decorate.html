@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}트리 꾸미기 · BookTree{% endblock %}
+{% block content %}
+{% include 'includes/tree.html' with ornaments=None %}
+
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">저장</button>
+</form>
+<a href="{% url 'shop:list' %}">상점에서 더 사기</a>
+{% endblock %}

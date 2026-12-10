@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}구매 확인 · BookTree{% endblock %}
+{% block content %}
+<h1>{{ item.name }}</h1>
+<p>가격 {{ item.price }}P · 내 포인트 {{ points }}P</p>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+{% if owned %}
+<p>이미 가지고 있어요.</p>
+{% elif shortage %}
+<p>{{ shortage }}P가 모자라요. 출석하면 포인트를 모을 수 있어요.</p>
+{% else %}
+<p>사고 나면 {{ after_points }}P가 남아요.</p>
+<form method="post">
+  {% csrf_token %}
+  <button type="submit">사기</button>
+</form>
+{% endif %}
+<a href="{% url 'shop:list' %}">상점으로</a>
+{% endblock %}

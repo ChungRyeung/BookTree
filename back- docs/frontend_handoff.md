@@ -52,6 +52,9 @@
 | S14 도서 상세 | `books/book_detail.html` | `book`, `my_review`, `reviews`. 내 리뷰가 없으면 "리뷰 쓰기" 링크, 있으면 수정 링크와 삭제 POST 폼(`confirm()`) |
 | S15 리뷰 쓰기·수정 | `books/review_form.html` | `form` (rating 라디오 1~5, content), `book`, 수정일 때 `is_edit` |
 | S16 출석 체크 | `attendance/calendar.html` | `year`, `month`, `weeks` (주마다 7일, 날마다 `date`, `in_month`, `attended`, `is_today`, `is_xmas`), `prev_ym`, `next_ym`, `streak`, `days_to_bonus`, `rules` (`label`, `points`). 달력은 일요일부터 |
+| S17 상점 | `shop/item_list.html` | `items` (기본 아이템 빼고, 아이템마다 `status` = `ON_SALE`/`OWNED`/`APPLIED`), `category` (all/ornament/decoration), `points` |
+| S18 구매 확인 | `shop/item_buy.html` | `item`, `points`, `after_points`, `shortage` (0이면 살 수 있음), `owned`, 실패하면 `error` |
+| S19 꾸미기 | `shop/decorate.html` | `form` (topper 라디오, background 라디오와 "배경 없음"), `toppers`, `backgrounds` (기본 + 산 것), `topper`, `background`, `tree_owner`. 미리보기는 JS로, 저장만 POST |
 | 오류 | `403.html`, `404.html` | 없음 (DEBUG=False일 때만 보임) |
 
 공용 조각
@@ -100,8 +103,6 @@ python manage.py seed_demo
 
 ## 6. 아직 없는 화면
 
-P1이라 뷰가 아직 없다. 하단 탭의 "상점" 링크가 `#`인 이유다.
+P1 화면(S15~S19)까지 뷰와 초안 템플릿이 다 생겼다. 하단 탭 "상점"도 이제 `/shop/`으로 간다.
 
-- S17 상점, S18 구매 확인, S19 꾸미기
-
-이 화면들도 URL과 넘기는 값은 interface.md 3.3~3.5에 정해 두었으니 디자인은 먼저 해도 된다.
+남은 건 P2인 답장 오너먼트와, GMS 연동 전이라 502만 오는 AI 추천 API다.
