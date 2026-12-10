@@ -5,7 +5,7 @@
   {% if topper %}<div class="tree-topper">{{ topper.name }}</div>{% endif %}
   <ul class="tree-ornaments">
     {% for ornament in ornaments %}
-    <li class="ornament" data-ornament="{{ ornament.ornament_id }}">
+    <li class="ornament{% if ornament.reply_to_id %} ornament--reply{% endif %}" data-ornament="{{ ornament.ornament_id }}">
       {# 트리 주인은 전부, 친구 트리에서는 내가 단 것만 열 수 있다 (FR-05, FR-06) #}
       {% if tree_owner == user or ornament.is_mine %}
       <a href="{% url 'rollingpaper:detail' ornament.pk %}">{{ ornament.ornament.name }}</a>{% if ornament.is_mine %} (내가 씀){% endif %}

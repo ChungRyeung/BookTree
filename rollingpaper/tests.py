@@ -309,3 +309,75 @@ class SeedDemoTests(TestCase):
         self.seed('--reset')
         self.assertEqual(User.objects.filter(username__startswith='demo_').count(), 5)
         self.assertEqual(Message.objects.count(), 16)
+
+
+class ReplyTests(RollingPaperTestBase):
+    """답장 오너먼트 (FR-14, P2)"""
+
+    def setUp(self):
+        super().setUp()
+        # 루돌프가 산타(나)에게 쓴 메시지. 산타가 여기에 답장한다.
+        self.received = Message.objects.create(
+            sender=self.friend, receiver=self.me, book=self.book, kind='RECOMMEND',
+            content='이 책 꼭 읽어', ornament=self.bauble,
+        )
+        self.data = {'kind': 'RECOMMEND', 'quote': '', 'content': '고마워!', 'ornament': self.bauble.pk}
+
+    def test_owner_detail_has_reply_button(self):
+        res = self.client.get(reverse('rollingpaper:detail', args=[self.received.pk]))
+        self.assertContains(res, f"{reverse('rollingpaper:draw', args=['rudolph'])}?reply_to={self.received.pk}")
+        self.assertContains(res, '답장 오너먼트 달기')
+
+    def test_reply_to_passes_through_draw(self):
+        res = self.client.get(reverse('rollingpaper:draw', args=['rudolph']), {'reply_to': self.received.pk})
+        self.assertEqual(res.context['reply_to'], self.received)
+        self.assertContains(res, f'?reply_to={self.received.pk}')
+
+    def test_create_reply(self):
+        url = self.write_url() + f'?reply_to={self.received.pk}'
+        self.assertEqual(self.client.get(url).context['reply_to'], self.received)
+        res = self.client.post(url, self.data)
+        self.assertRedirects(res, reverse('rollingpaper:tree', args=['rudolph']))
+        reply = Message.objects.get(sender=self.me)
+        self.assertEqual((reply.receiver, reply.reply_to), (self.friend, self.received))
+
+    def test_reply_via_hidden_field(self):
+        self.client.post(self.write_url(), {**self.data, 'reply_to': self.received.pk})
+        self.assertEqual(Message.objects.get(sender=self.me).reply_to, self.received)
+
+    def test_cannot_reply_to_others_message(self):
+        """남이 받은 메시지 id를 넣어도 답장으로 연결되지 않는다."""
+        third = User.objects.create_user('elf', password=PASSWORD, nickname='엘프')
+        others = Message.objects.create(sender=self.friend, receiver=third, book=self.book,
+                                        kind='RECOMMEND', content='엘프에게', ornament=self.bauble)
+        self.client.post(self.write_url() + f'?reply_to={others.pk}', self.data)
+        self.assertIsNone(Message.objects.get(sender=self.me).reply_to)
+
+    def test_reply_must_go_to_original_sender(self):
+        """루돌프에게 받은 메시지 답장을 엘프 트리에 달 수는 없다."""
+        third = User.objects.create_user('elf', password=PASSWORD, nickname='엘프')
+        self.client.post(self.write_url(user=third) + f'?reply_to={self.received.pk}', self.data)
+        self.assertIsNone(Message.objects.get(sender=self.me).reply_to)
+
+    def test_bad_reply_id_is_ignored(self):
+        for bad in ('abc', '9999', ''):
+            res = self.client.post(self.write_url() + f'?reply_to={bad}', self.data)
+            self.assertEqual(res.status_code, 302, bad)
+        self.assertFalse(Message.objects.filter(sender=self.me).exclude(reply_to=None).exists())
+
+    def test_reply_marked_on_detail_and_tree(self):
+        self.client.post(self.write_url() + f'?reply_to={self.received.pk}', self.data)
+        reply = Message.objects.get(sender=self.me)
+        self.assertContains(self.client.get(reverse('rollingpaper:detail', args=[reply.pk])), '보낸 답장')
+        self.assertContains(self.client.get(reverse('rollingpaper:tree', args=['rudolph'])), 'ornament--reply')
+        res = self.client.get(reverse('rollingpaper:detail', args=[self.received.pk]))
+        self.assertContains(res, '답장 오너먼트 하나 더 달기')
+        self.client.force_login(self.friend)
+        self.assertContains(self.client.get(reverse('rollingpaper:detail', args=[reply.pk])), '내 메시지에 온 답장')
+
+    def test_original_deleted_keeps_reply(self):
+        self.client.post(self.write_url() + f'?reply_to={self.received.pk}', self.data)
+        self.received.delete()
+        reply = Message.objects.get(sender=self.me)
+        self.assertIsNone(reply.reply_to)
+        self.assertEqual(self.client.get(reverse('rollingpaper:detail', args=[reply.pk])).status_code, 200)
