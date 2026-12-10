@@ -62,6 +62,19 @@ def tree_detail(request, username):
     return render(request, 'rollingpaper/tree_detail.html', context)
 
 
+def get_reply_target(request, friend):
+    """?reply_to=<id>가 답장할 수 있는 메시지인지 본다 (FR-14).
+
+    내가 받은 메시지이고 보낸 사람이 지금 쓰려는 트리의 주인이어야 한다.
+    아니면 None을 돌려줘서 그냥 일반 메시지로 진행된다. 주소를 고쳐서
+    남의 메시지에 답장을 연결하거나, 다른 사람 트리에 답장을 다는 걸 막는다.
+    """
+    reply_id = request.GET.get('reply_to') or request.POST.get('reply_to')
+    if not reply_id or not str(reply_id).isdigit():
+        return None
+    return Message.objects.filter(pk=reply_id, receiver=request.user, sender=friend).first()
+
+
 def draw_book(request, username):
     """S07 랜덤 도서 뽑기 (FR-03, FR-13, interface.md 3.2)
 
@@ -69,7 +82,9 @@ def draw_book(request, username):
     """
     friend = get_friend_or_403(request, username)
     book = Book.objects.with_stats().order_by('?').first()  # 도서가 없으면 None
-    return render(request, 'rollingpaper/draw_book.html', {'tree_owner': friend, 'book': book})
+    return render(request, 'rollingpaper/draw_book.html', {
+        'tree_owner': friend, 'book': book, 'reply_to': get_reply_target(request, friend),
+    })
 
 
 def message_create(request, username, book_id):
@@ -79,6 +94,7 @@ def message_create(request, username, book_id):
     """
     friend = get_friend_or_403(request, username)
     book = get_object_or_404(Book, pk=book_id)
+    reply_to = get_reply_target(request, friend)
 
     if request.method == 'POST':
         form = MessageForm(request.POST, user=request.user)
@@ -87,6 +103,7 @@ def message_create(request, username, book_id):
             message.sender = request.user
             message.receiver = friend
             message.book = book
+            message.reply_to = reply_to
             message.save()
             messages.success(request, '오너먼트를 걸었어요')
             return redirect('rollingpaper:tree', username=friend.username)
@@ -94,7 +111,7 @@ def message_create(request, username, book_id):
         form = MessageForm(user=request.user)
 
     return render(request, 'rollingpaper/message_form.html', {
-        'form': form, 'tree_owner': friend, 'book': book,
+        'form': form, 'tree_owner': friend, 'book': book, 'reply_to': reply_to,
     })
 
 
@@ -111,7 +128,9 @@ def message_detail(request, pk):
 
     같은 URL이지만 보는 사람에 따라 화면이 달라진다.
     """
-    message = get_object_or_404(Message.objects.select_related('sender', 'receiver', 'book', 'ornament'), pk=pk)
+    message = get_object_or_404(
+        Message.objects.select_related('sender', 'receiver', 'book', 'ornament', 'reply_to'), pk=pk
+    )
     if request.user == message.sender:
         template = 'rollingpaper/message_detail_sender.html'  # S09
     elif request.user == message.receiver:
@@ -121,7 +140,11 @@ def message_detail(request, pk):
         return render(request, 'rollingpaper/message_forbidden.html', status=403)
     # 받은 메시지는 내 트리에서, 쓴 메시지는 친구 트리에서 들어온다.
     tab = 'search' if request.user == message.sender else 'tree'
-    return render(request, template, {'message': message, 'active_tab': tab})
+    context = {'message': message, 'active_tab': tab}
+    if request.user == message.receiver:
+        # 이 메시지에 내가 이미 답장했는지 (S11 버튼 문구용)
+        context['my_replies'] = message.replies.filter(sender=request.user)
+    return render(request, template, context)
 
 
 def message_update(request, pk):

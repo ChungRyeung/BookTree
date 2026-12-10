@@ -2,11 +2,13 @@
 {% block title %}받은 메시지 · BookTree{% endblock %}
 {% block content %}
 <p>From. {{ message.sender.nickname }}</p>
+{% if message.reply_to %}<p>내 메시지에 온 답장이에요</p>{% endif %}
 <p>{{ message.book.title }} / {{ message.book.author }}</p>
 {% if message.quote %}<blockquote>{{ message.quote }}</blockquote>{% endif %}
 <p>{{ message.content|linebreaksbr }}</p>
 <p>{{ message.created_at|date:"Y.m.d H:i" }}</p>
 
 <a href="{% url 'books:detail' message.book.pk %}">책 정보 보기</a>
+<a href="{% url 'rollingpaper:draw' message.sender.username %}?reply_to={{ message.pk }}">{% if my_replies %}답장 오너먼트 하나 더 달기{% else %}답장 오너먼트 달기{% endif %}</a>
 <a href="{% url 'home' %}">내 트리로</a>
 {% endblock %}

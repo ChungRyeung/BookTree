@@ -2,6 +2,7 @@
 {% block title %}내가 쓴 메시지 · BookTree{% endblock %}
 {% block content %}
 <p>To. {{ message.receiver.nickname }}</p>
+{% if message.reply_to %}<p>{{ message.reply_to.created_at|date:"Y.m.d" }}에 받은 메시지에 보낸 답장</p>{% endif %}
 <p>{{ message.book.title }} / {{ message.book.author }}</p>
 {% if message.quote %}<blockquote>{{ message.quote }}</blockquote>{% endif %}
 <p>{{ message.content|linebreaksbr }}</p>

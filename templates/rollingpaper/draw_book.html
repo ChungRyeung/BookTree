@@ -2,6 +2,7 @@
 {% block title %}책 뽑기 · BookTree{% endblock %}
 {% block content %}
 <p>{{ tree_owner.nickname }}에게 보낼 책</p>
+{% if reply_to %}<p>답장하는 중이에요</p>{% endif %}
 
 {% if book %}
   {% include 'includes/book_card.html' %}
@@ -9,8 +10,8 @@
   <p>{{ book.description|linebreaksbr }}</p>
   <p>{{ book.gift_count }}번 선물됐어요</p>
 
-  <a href="{% url 'rollingpaper:draw' tree_owner.username %}">다른 책 뽑기</a>
-  <a href="{% url 'rollingpaper:create' tree_owner.username book.pk %}">이 책으로 쓰기</a>
+  <a href="{% url 'rollingpaper:draw' tree_owner.username %}{% if reply_to %}?reply_to={{ reply_to.pk }}{% endif %}">다른 책 뽑기</a>
+  <a href="{% url 'rollingpaper:create' tree_owner.username book.pk %}{% if reply_to %}?reply_to={{ reply_to.pk }}{% endif %}">이 책으로 쓰기</a>
 {% else %}
   <p>아직 등록된 책이 없어요</p>
 {% endif %}

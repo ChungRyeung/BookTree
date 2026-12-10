@@ -2,10 +2,12 @@
 {% block title %}메시지 쓰기 · BookTree{% endblock %}
 {% block content %}
 <p>To. {{ tree_owner.nickname }}</p>
+{% if reply_to %}<p>{{ reply_to.created_at|date:"Y.m.d" }}에 받은 메시지에 답장해요</p>{% endif %}
 <p>{{ book.title }} / {{ book.author }}</p>
 
 <form method="post">
   {% csrf_token %}
+  {% if reply_to %}<input type="hidden" name="reply_to" value="{{ reply_to.pk }}">{% endif %}
   {{ form.as_p }}
   <button type="submit">{% if is_edit %}고치기{% else %}트리에 걸기{% endif %}</button>
 </form>
