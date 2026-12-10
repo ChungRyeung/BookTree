@@ -50,6 +50,15 @@ class SignUpTests(TestCase):
         self.signup()
         self.assertRedirects(self.client.get(reverse('accounts:signup')), reverse('home'))
 
+    def test_logged_in_user_is_redirected_from_login(self):
+        self.signup()
+        res = self.client.get(reverse('accounts:login'))
+        self.assertRedirects(res, reverse('home'), fetch_redirect_response=False)
+
+    def test_logged_in_user_sees_tree_instead_of_start(self):
+        self.signup()
+        self.assertTemplateUsed(self.client.get(reverse('home')), 'rollingpaper/my_tree.html')
+
 
 class AccessTests(TestCase):
     """FR-01 비로그인 접근 제한, 로그아웃"""
@@ -76,3 +85,43 @@ class AccessTests(TestCase):
         self.client.force_login(self.user)
         self.assertEqual(self.client.get(reverse('accounts:logout')).status_code, 405)
         self.assertRedirects(self.client.post(reverse('accounts:logout')), reverse('home'))
+
+
+class ActiveTabTests(TestCase):
+    """하단 탭 현재 위치 (interface.md 2.2, config/context_processors.py)"""
+
+    def setUp(self):
+        self.me = User.objects.create_user('elf', password=PASSWORD, nickname='엘프')
+        self.friend = User.objects.create_user('santa', password=PASSWORD, nickname='산타')
+        self.client.force_login(self.me)
+
+    def tab(self, url):
+        return self.client.get(url).context['active_tab']
+
+    def test_tab_by_screen(self):
+        self.assertEqual(self.tab(reverse('home')), 'tree')
+        self.assertEqual(self.tab(reverse('rollingpaper:search')), 'search')
+        self.assertEqual(self.tab(reverse('rollingpaper:tree', args=['santa'])), 'search')
+        self.assertEqual(self.tab(reverse('books:list')), 'books')
+        self.assertEqual(self.tab(reverse('accounts:mypage')), 'my')
+
+    def test_message_detail_depends_on_viewer(self):
+        from books.models import Book
+        from rollingpaper.models import Message
+        from shop.models import Item
+        book = Book.objects.create(title='책', author='저자', publisher='출판사')
+        ornament = Item.objects.create(name='방울', kind='ORNAMENT', price=0, is_default=True)
+        msg = Message.objects.create(sender=self.me, receiver=self.friend, book=book,
+                                     kind='RECOMMEND', content='추천', ornament=ornament)
+        url = reverse('rollingpaper:detail', args=[msg.pk])
+        self.assertEqual(self.tab(url), 'search')   # 쓴 사람
+        self.client.force_login(self.friend)
+        self.assertEqual(self.tab(url), 'tree')     # 받은 사람
+
+    def test_current_tab_marked_in_html(self):
+        res = self.client.get(reverse('books:list'))
+        self.assertContains(res, f'href="{reverse("books:list")}" aria-current="page"')
+
+    def test_guest_has_no_tab(self):
+        self.client.logout()
+        self.assertIsNone(self.client.get(reverse('accounts:login')).context['active_tab'])

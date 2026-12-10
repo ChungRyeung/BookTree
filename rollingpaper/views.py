@@ -119,7 +119,9 @@ def message_detail(request, pk):
     else:
         # 남의 메시지 내용은 트리 주인과 작성자만 볼 수 있다 (FR-06).
         return render(request, 'rollingpaper/message_forbidden.html', status=403)
-    return render(request, template, {'message': message})
+    # 받은 메시지는 내 트리에서, 쓴 메시지는 친구 트리에서 들어온다.
+    tab = 'search' if request.user == message.sender else 'tree'
+    return render(request, template, {'message': message, 'active_tab': tab})
 
 
 def message_update(request, pk):

@@ -12,11 +12,11 @@
   <main>{% block content %}{% endblock %}</main>
   {% if user.is_authenticated %}
   <nav class="tab-bar">
-    <a href="{% url 'home' %}">내 트리</a>
-    <a href="{% url 'rollingpaper:search' %}">친구 찾기</a>
-    <a href="{% url 'books:list' %}">책장</a>
-    <a href="#">상점</a>
-    <a href="{% url 'accounts:mypage' %}">마이</a>
+    <a href="{% url 'home' %}"{% if active_tab == 'tree' %} aria-current="page"{% endif %}>내 트리</a>
+    <a href="{% url 'rollingpaper:search' %}"{% if active_tab == 'search' %} aria-current="page"{% endif %}>친구 찾기</a>
+    <a href="{% url 'books:list' %}"{% if active_tab == 'books' %} aria-current="page"{% endif %}>책장</a>
+    <a href="#"{% if active_tab == 'shop' %} aria-current="page"{% endif %}>상점</a>
+    <a href="{% url 'accounts:mypage' %}"{% if active_tab == 'my' %} aria-current="page"{% endif %}>마이</a>
   </nav>
   {% endif %}
 </body>
