@@ -45,3 +45,26 @@ class Review(models.Model):
             models.UniqueConstraint(fields=['user', 'book'], name='unique_review_per_book'),
             models.CheckConstraint(condition=models.Q(rating__gte=1, rating__lte=5), name='review_rating_1_5'),
         ]
+
+
+class Excerpt(models.Model):
+    """도서 발췌문 (CR-001, database.md 3.2)
+
+    AI 인용 추천에서 LLM에 넘기는 원문이다. 실제 내용은 저작권 때문에
+    저장소에 올리지 않고 load_excerpts 명령으로 로컬에서 불러온다.
+    """
+    MAX_LENGTH = 600
+
+    book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name='excerpts')
+    order = models.PositiveSmallIntegerField()  # 책 안에서 순서 (1부터)
+    content = models.CharField(max_length=MAX_LENGTH)
+
+    class Meta:
+        ordering = ['book', 'order']
+        constraints = [
+            # 같은 파일을 다시 불러오면 order 기준으로 덮어쓴다.
+            models.UniqueConstraint(fields=['book', 'order'], name='unique_excerpt_order'),
+        ]
+
+    def __str__(self):
+        return f'{self.book.title} #{self.order}'
