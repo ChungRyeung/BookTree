@@ -1,8 +1,8 @@
 # BookTree 화면·URL 설계
 
 - 작성: @hohy9898-byte (Backend, DB)
-- 작성일: 2026-12-04 / 수정: 2026-12-07
-- 참고: `dev_docs/BookTree_SRS.md`, `back- docs/db/database.md`
+- 작성일: 2026-12-04 / 수정: 2026-12-10 (CR-001 반영)
+- 참고: `dev_docs/BookTree_SRS.md`, `back- docs/db/database.md`, `back- docs/cr/CR-001.md`
 
 동료가 만든 화면(S01~S19)을 기준으로 URL, 뷰, 템플릿에 넘길 값을 정리했다.
 
@@ -14,6 +14,7 @@
 - 로그인 체크는 뷰마다 데코레이터를 붙이지 않고 `LoginRequiredMiddleware`로 전체에 건 다음, S01~S03만 `@login_not_required`로 열어 준다 (FR-01). 하나 빼먹어서 뚫리는 것보다 하나 빼먹어서 막히는 게 낫다.
 - 권한 검사는 뷰 맨 앞에서 한다. 실패하면 403이나 안내 화면 (NFR-03).
 - 사용자가 쓴 글은 템플릿 자동 이스케이프로 출력하고 `|safe`는 안 쓴다.
+- 예외는 AI 인용 추천(3.6) 하나다. 메시지를 쓰는 도중에 화면을 바꾸지 않고 결과만 받아야 해서 이것만 JSON으로 주고받는다. 그래도 DRF까지 넣을 정도는 아니라서 일반 뷰에서 `JsonResponse`로 돌려준다.
 - URL name은 `앱이름:동작`으로 짓고 템플릿에서는 `{% url %}`만 쓴다. 주소를 바꿔도 템플릿은 안 고쳐도 되게.
 
 ## 2. 공통
@@ -58,6 +59,7 @@ templates/
 - 로그인 안 하고 들어오면 로그인 화면으로 보낸다. `?next=`는 유지해서 로그인 후 원래 가려던 곳으로 간다.
 - 권한이 없으면 403 (`403.html`)
 - 없는 대상이면 404 (`404.html`, `get_object_or_404`)
+- AI 추천 API는 화면이 아니라서 위처럼 redirect나 HTML 오류 화면을 보내지 않고 JSON으로 오류를 준다 (3.6).
 - 남의 메시지를 열면 403 기본 화면 대신 "메시지는 트리 주인만 읽을 수 있어요" 안내를 보여 준다 (FR-06).
 
 ## 3. 화면별
@@ -212,6 +214,66 @@ templates/
 - POST 폼: `DecorateForm(topper, background)`. 안 가진 아이템이면 오류.
 - 성공하면 내 트리로.
 
+### 3.6 AI 인용 추천 (CR-001)
+
+| 화면 | URL | name | 메서드 | 뷰 |
+| --- | --- | --- | --- | --- |
+| S08 안에서 호출 | `/books/<id>/quotes/` | `books:quotes` | POST | `quote_recommend` |
+
+화면이 아니라 S08에서 JS로 부르는 API다. 추천은 아무것도 저장하지 않으니 GET이어도 될 것 같지만, 부를 때마다 횟수가 깎이고 돈이 드는 요청이라 POST + CSRF로 받는다. 링크나 이미지 태그로 남이 대신 부르게 만들 수 없게.
+
+요청
+- 헤더 `X-CSRFToken`에 CSRF 토큰을 넣는다. 본문은 없다.
+- 책 id는 URL에 있다. S08 주소에 이미 book_id가 있어서 그걸 그대로 쓴다.
+
+처리 순서
+1. 로그인 확인. 안 했으면 401 JSON. `LoginRequiredMiddleware`는 로그인 화면으로 redirect 해서 JS가 HTML을 받게 되니까, 이 뷰만 `@login_not_required`를 붙이고 안에서 직접 확인한다.
+2. 책이 없으면 404, 발췌문이 없으면 422. 여기까지는 횟수를 안 깎는다.
+3. 하루 횟수를 1 올린다. 이미 20회면 429 (database.md 4.4).
+4. LLM 호출, 10초 timeout.
+5. 받은 문장을 검증한다 (database.md 4.5).
+6. QuoteLog를 남기고 응답한다.
+
+성공 (200)
+
+```json
+{
+  "quotes": [
+    {"text": "발췌문에 있는 문장", "reason": "추천 이유"}
+  ],
+  "remaining": 17
+}
+```
+
+- `quotes`는 0~3개. 검증을 통과한 게 없으면 빈 목록이다.
+- `remaining`은 오늘 남은 횟수.
+
+실패
+
+```json
+{"error": {"code": "DAILY_LIMIT", "message": "오늘은 추천을 20번 다 썼어요"}, "remaining": 0}
+```
+
+| 상태 | code | 언제 |
+| --- | --- | --- |
+| 401 | `LOGIN_REQUIRED` | 로그인 안 함 |
+| 403 | (Django 기본) | CSRF 토큰 없음 |
+| 404 | `BOOK_NOT_FOUND` | 없는 책 |
+| 405 | (Django 기본) | POST가 아님 |
+| 422 | `NO_EXCERPT` | 발췌문이 없는 책 |
+| 429 | `DAILY_LIMIT` | 오늘 20회 다 씀 |
+| 502 | `LLM_ERROR` | LLM 호출 실패, 응답 JSON이 깨짐 |
+| 504 | `TIMEOUT` | 10초 넘음 |
+
+- 403과 405는 Django가 먼저 막아서 JSON이 아니다. 프론트에서는 상태 코드만 보고 "잠시 후 다시 시도해 주세요"로 처리하면 된다.
+- 어떤 오류든 S08의 메시지 폼은 그대로 쓸 수 있다. 추천은 거들기만 한다.
+- `message`는 화면에 그대로 띄워도 되는 문구로 넣는다.
+
+설정 (`.env`)
+- `LLM_BASE_URL`, `LLM_API_KEY`: GMS 주소와 키
+- `QUOTE_MODEL`: 기본 `claude-sonnet-5-5` (llm_choice.md)
+- 키는 서버에서만 쓰고 템플릿이나 JS에 절대 넘기지 않는다.
+
 ## 4. 폼
 
 - `SignUpForm` (accounts): username, nickname, password1, password2. 아이디 중복 불가, 닉네임 2~12자, 비밀번호는 Django 기본 검증.
@@ -224,6 +286,7 @@ templates/
 기본은 서버 렌더링이고 JS는 꼭 필요한 데만 쓴다.
 
 - S08: 책 추천을 고르면 인용 입력칸 숨기기, 글자 수 표시
+- S08: "문장 추천" 버튼으로 `books:quotes`를 `fetch`로 부르고, 후보를 누르면 인용 칸에 채우기. 기다리는 동안 버튼을 막아서 두 번 눌리지 않게 한다 (3.6)
 - S10, 리뷰 삭제: 삭제 확인
 - S15: 별점 고르는 UI
 - S19: 장식 고르면 미리보기 바로 바꾸기

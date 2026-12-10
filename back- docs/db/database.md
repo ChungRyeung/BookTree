@@ -1,8 +1,8 @@
 # BookTree DB 설계
 
 - 작성: @hohy9898-byte (Backend, DB)
-- 작성일: 2026-12-04 / 수정: 2026-12-07
-- 참고: `dev_docs/BookTree_SRS.md` 4장 데이터 요구사항
+- 작성일: 2026-12-04 / 수정: 2026-12-10 (CR-001 반영)
+- 참고: `dev_docs/BookTree_SRS.md` 4장 데이터 요구사항, `back- docs/cr/CR-001.md`
 - DB: SQLite
 
 ## 1. 기본 방향
@@ -35,6 +35,18 @@ SRS 데이터 요구사항을 보면서 테이블을 잡았고, 정하면서 기
      │ book    ┌───────────┐   user               │  └──────│  PointLog  │
      └─────────│  Review   │──────────────────────┘         └────────────┘
                └───────────┘
+```
+
+CR-001로 추가한 부분은 그림이 복잡해져서 따로 그렸다.
+
+```
+┌──────────┐ book  ┌───────────┐
+│   Book   │◄──────│  Excerpt  │
+└──────────┘       └───────────┘
+     ▲ book
+┌──────────┐ user  ┌──────────┐ user  ┌────────────┐
+│ QuoteLog │──────►│   User   │◄──────│ QuoteUsage │
+└──────────┘       └──────────┘       └────────────┘
 ```
 
 ## 3. 모델
@@ -85,6 +97,44 @@ Review
 
 - 제약: `UniqueConstraint(user, book)`로 한 책에 리뷰 하나, `CheckConstraint`로 별점 1~5
 - 정렬은 최신순
+
+Excerpt (발췌문, CR-001)
+
+| 필드 | 타입 | 제약 / 기본값 | 설명 |
+| --- | --- | --- | --- |
+| book | FK → Book | CASCADE, `excerpts` | 도서 |
+| order | PositiveSmallIntegerField | | 책 안에서 순서 |
+| content | CharField(600) | | 발췌문 |
+
+- 제약: `UniqueConstraint(book, order)`. 같은 파일을 다시 불러와도 order 기준으로 덮어쓰게 하려고.
+- 도서당 3~5개는 DB 제약으로 걸지 않고 불러오는 명령에서 경고만 띄운다. 준비하는 도중에는 개수가 모자랄 수 있어서.
+- 발췌문은 메시지나 리뷰와 달리 다른 데서 참조하지 않아서 책이 지워지면 같이 지워져도 된다.
+
+QuoteUsage (AI 추천 하루 사용 횟수, CR-001)
+
+| 필드 | 타입 | 제약 / 기본값 | 설명 |
+| --- | --- | --- | --- |
+| user | FK → User | CASCADE, `quote_usages` | 회원 |
+| date | DateField | | 날짜 (한국 시간) |
+| count | PositiveSmallIntegerField | default 0 | 그날 쓴 횟수 |
+
+- 제약: `UniqueConstraint(user, date)`, `CheckConstraint(count <= 20)`
+- QuoteLog 행 수를 세서 20회를 막으면, 동시에 두 요청이 왔을 때 둘 다 19를 읽고 둘 다 통과할 수 있다. SQLite는 `select_for_update`도 안 먹는다. 그래서 횟수만 들고 있는 테이블을 따로 두고 조건부 UPDATE로 올린다(4.4).
+
+QuoteLog (AI 추천 기록, CR-001)
+
+| 필드 | 타입 | 제약 / 기본값 | 설명 |
+| --- | --- | --- | --- |
+| user | FK → User | CASCADE, `quote_logs` | 요청한 회원 |
+| book | FK → Book | CASCADE, `quote_logs` | 도서 |
+| status | CharField(12) | `OK` / `TIMEOUT` / `LLM_ERROR` / `BAD_RESPONSE` | 결과 |
+| result_count | PositiveSmallIntegerField | default 0 | 검증을 통과한 문장 수 |
+| model | CharField(50) | | 사용한 모델 이름 |
+| elapsed_ms | PositiveIntegerField | null | 걸린 시간 |
+| created_at | DateTimeField | auto_now_add | |
+
+- 이슈의 "회원별 AI 추천 기록"을 이걸로 했다. 문제가 생겼을 때 어떤 모델이 얼마나 걸렸는지 보려고 model과 elapsed_ms를 넣었다.
+- 추천 문장 내용은 저장하지 않는다. 발췌문 원문이 기록에 쌓이는 걸 피하려고.
 
 ### 3.3 rollingpaper
 
@@ -201,6 +251,36 @@ with transaction.atomic():
 - 메시지 수정, 삭제: 쓴 사람
 - 리뷰 수정, 삭제: 쓴 사람
 - 메시지 쓰기: 트리 주인이 아닌 사람
+- AI 추천 요청: 로그인한 회원 누구나 (하루 20회)
+
+### 4.4 AI 추천 횟수 (CR-001)
+
+LLM을 부르기 직전에 횟수를 먼저 올린다. 구매 때처럼 "20 미만일 때만 1 올리기"를 UPDATE 한 번으로 해서 동시에 와도 20을 못 넘는다.
+
+```python
+today = timezone.localdate()
+QuoteUsage.objects.get_or_create(user=user, date=today)
+updated = QuoteUsage.objects.filter(user=user, date=today, count__lt=20) \
+                            .update(count=F("count") + 1)
+if not updated:
+    return 한도 초과 응답
+# 여기서 LLM 호출
+```
+
+- 날짜가 바뀌면 새 행이 생기니까 자정에 따로 초기화할 필요가 없다.
+- 발췌문이 없는 책은 이 단계 전에 돌려보내서 횟수를 안 깎는다.
+- LLM이 실패해도 횟수는 돌려주지 않는다 (CR-001.md 가정 2).
+
+### 4.5 추천 문장 검증 (CR-001)
+
+LLM이 돌려준 문장은 그대로 믿지 않고 서버에서 거른다.
+
+1. 공백과 줄바꿈을 하나로 맞춘 뒤 그 책 발췌문 중 하나에 그대로 들어 있는지 본다. 없으면 버린다.
+2. 150자가 넘으면 버린다. 인용 문장 칸이 150자라서.
+3. 같은 문장이 두 번 나오면 하나만 남긴다.
+4. 최대 3개까지만 남긴다.
+
+다 걸러져서 0개가 되면 상태는 `OK`, 문장은 빈 목록으로 보낸다.
 
 ## 5. 자주 쓰는 조회
 
@@ -240,3 +320,26 @@ python manage.py loaddata items books
 ```
 
 items를 먼저 넣어 둬야 가입할 때 기본 토퍼를 달아 줄 수 있다.
+
+### 발췌문 (CR-001)
+
+발췌문은 저작권 때문에 fixture로 저장소에 올리지 않는다. 각자 받은 파일을 `data/excerpts.json`에 두고 명령으로 불러온다. `data/excerpts.json`은 `.gitignore`에 넣는다.
+
+```
+python manage.py load_excerpts data/excerpts.json
+```
+
+파일 형식은 책 제목과 저자로 도서를 찾게 했다. pk로 하면 fixture pk를 외워야 해서 준비하는 사람이 불편하다.
+
+```json
+[
+  {
+    "title": "크리스마스 캐럴",
+    "author": "찰스 디킨스",
+    "excerpts": ["발췌문 1", "발췌문 2", "발췌문 3"]
+  }
+]
+```
+
+- 저장소에는 형식만 보여 주는 `data/excerpts.example.json`을 둔다. 내용은 직접 지어낸 짧은 문장으로 채운다.
+- 없는 책과 600자 넘는 발췌문은 저장하지 않고 경고를 출력한다. 3개 미만이나 5개 초과는 저장은 하되 경고만 띄운다.
