@@ -29,7 +29,8 @@ SECRET_KEY = os.environ['SECRET_KEY']
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
-ALLOWED_HOSTS = []
+# 시연할 때 다른 기기로 접속하려면 .env에 쉼표로 적는다. 비워 두면 DEBUG일 때 localhost만 된다.
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get('ALLOWED_HOSTS', '').split(',') if h.strip()]
 
 
 # Application definition
@@ -140,3 +141,12 @@ LOGOUT_REDIRECT_URL = 'home'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+
+# AI 인용 추천 (CR-001, interface.md 3.6)
+# 키는 서버에서만 쓴다. 템플릿이나 JS로 넘기지 않는다.
+LLM_BASE_URL = os.environ.get('LLM_BASE_URL', '')
+LLM_API_KEY = os.environ.get('LLM_API_KEY', '')
+QUOTE_MODEL = os.environ.get('QUOTE_MODEL', 'claude-sonnet-5-5')
+QUOTE_TIMEOUT = int(os.environ.get('QUOTE_TIMEOUT', '10'))  # 초
+QUOTE_DAILY_LIMIT = int(os.environ.get('QUOTE_DAILY_LIMIT', '20'))  # 회원당 하루
