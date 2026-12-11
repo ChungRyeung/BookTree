@@ -398,3 +398,66 @@ class ReviewTests(TestCase):
         self.create()
         with self.assertRaises(ProtectedError):
             self.book.delete()
+
+
+@override_settings(**LLM_ON)
+class CallLLMTests(TestCase):
+    """GMS를 거친 Messages API 호출 (CR-001-3). 실제 네트워크 호출은 하지 않는다."""
+
+    def fake_response(self, text='{"quotes": []}', stop_reason='end_turn'):
+        block = type('Block', (), {'type': 'text', 'text': text})()
+        return type('Response', (), {'content': [block], 'stop_reason': stop_reason})()
+
+    def call(self, model='claude-haiku-5-5', **response):
+        with patch('books.quotes.get_client') as get_client:
+            client = get_client.return_value
+            client.messages.create.return_value = self.fake_response(**response)
+            client.beta.messages.create.return_value = self.fake_response(**response)
+            text = quotes.call_llm('system', 'prompt', model=model, timeout=10)
+        return text, client
+
+    def test_client_sends_key_as_x_api_key_only(self):
+        client = quotes.get_client(10)
+        self.assertEqual(client.default_headers['x-api-key'], 'test-key')
+        self.assertNotIn('Authorization', {k for k, v in client.default_headers.items() if isinstance(v, str)})
+        self.assertEqual(client.max_retries, 0)
+
+    def test_haiku_request(self):
+        text, client = self.call('claude-haiku-5-5')
+        self.assertEqual(text, '{"quotes": []}')
+        kwargs = client.messages.create.call_args.kwargs
+        self.assertEqual(kwargs['thinking'], {'type': 'disabled'})
+        self.assertEqual(kwargs['output_config']['effort'], 'low')
+        self.assertEqual(kwargs['output_config']['format']['type'], 'json_schema')
+        self.assertEqual(kwargs['system'], 'system')
+
+    def test_sonnet_uses_between_tools_and_fallback(self):
+        _, client = self.call('claude-sonnet-5-5')
+        kwargs = client.beta.messages.create.call_args.kwargs
+        self.assertEqual(kwargs['thinking'], {'type': 'between_tools'})
+        self.assertEqual(kwargs['fallbacks'], 'default')
+        client.messages.create.assert_not_called()
+
+    def test_other_model_has_no_thinking_param(self):
+        _, client = self.call('claude-sonnet-5')
+        self.assertNotIn('thinking', client.messages.create.call_args.kwargs)
+
+    def test_refusal_and_cut_off(self):
+        with self.assertRaises(quotes.LLMError):
+            self.call(stop_reason='refusal')
+        with self.assertRaises(quotes.BadResponse):
+            self.call(stop_reason='max_tokens')
+
+    def test_errors_are_mapped(self):
+        import anthropic
+        import httpx2
+        request = httpx2.Request('POST', 'https://llm.test/v1/messages')
+        cases = [
+            (anthropic.APITimeoutError(request=request), quotes.LLMTimeout),
+            (anthropic.APIConnectionError(request=request), quotes.LLMError),
+        ]
+        for error, expected in cases:
+            with patch('books.quotes.get_client') as get_client:
+                get_client.return_value.messages.create.side_effect = error
+                with self.assertRaises(expected):
+                    quotes.call_llm('s', 'p', model='claude-haiku-5-5', timeout=10)

@@ -271,7 +271,7 @@ templates/
 - `message`는 화면에 그대로 띄워도 되는 문구로 넣는다.
 
 설정 (`.env`)
-- `LLM_BASE_URL`, `LLM_API_KEY`: GMS 주소와 키
+- `LLM_BASE_URL`, `LLM_API_KEY`: GMS 주소와 키. 주소는 `https://gms.ssafy.io/gmsapi/api.anthropic.com`. GMS는 키를 `x-api-key` 헤더로만 받는다
 - `QUOTE_MODEL`: 기본 `claude-sonnet-5-5` (llm_choice.md)
 - 키는 서버에서만 쓰고 템플릿이나 JS에 절대 넘기지 않는다.
 
