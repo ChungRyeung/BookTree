@@ -1,20 +1,38 @@
 {% extends 'base.html' %}
-{% block title %}구매 확인 · BookTree{% endblock %}
-{% block content %}
-<h1>{{ item.name }}</h1>
-<p>가격 {{ item.price }}P · 내 포인트 {{ points }}P</p>
-{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% load static %}
 
-{% if owned %}
-<p>이미 가지고 있어요.</p>
-{% elif shortage %}
-<p>{{ shortage }}P가 모자라요. 출석하면 포인트를 모을 수 있어요.</p>
-{% else %}
-<p>사고 나면 {{ after_points }}P가 남아요.</p>
-<form method="post">
-  {% csrf_token %}
-  <button type="submit">사기</button>
-</form>
-{% endif %}
-<a href="{% url 'shop:list' %}">상점으로</a>
+{% block title %}구매 확인 · BookTree{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/shop.css' %}">{% endblock %}
+{% block header %}{% include 'includes/topbar.html' with title='구매 확인' %}{% endblock %}
+
+{% block content %}
+<section class="buy">
+  <div class="buy-thumb"><img src="{% include 'includes/item_src.html' %}" alt=""></div>
+  <h2>{{ item.name }}</h2>
+  <p>{% if item.kind == 'ORNAMENT' %}친구 트리에 메시지를 달 때 고를 수 있어요{% else %}내 트리 꾸미기에서 적용할 수 있어요{% endif %}</p>
+  {% if error %}<p class="errorlist nonfield">{{ error }}</p>{% endif %}
+
+  <dl>
+    <div><dt>보유 포인트</dt><dd>{{ points }}P</dd></div>
+    <div><dt>사용 포인트</dt><dd>− {{ item.price }}P</dd></div>
+    <div><dt>구매 후 포인트</dt><dd>{% if shortage %}{{ shortage }}P 부족해요{% else %}{{ after_points }}P{% endif %}</dd></div>
+  </dl>
+</section>
+{% endblock %}
+
+{% block bottom %}
+<div class="bottom-bar stack">
+  {% if owned %}
+  <button class="btn btn-primary" disabled>이미 가지고 있어요</button>
+  {% elif shortage %}
+  <button class="btn btn-primary" disabled>포인트가 부족해요</button>
+  <p class="caption muted center">출석하면 포인트를 모을 수 있어요</p>
+  {% else %}
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn btn-primary btn-block">{{ item.price }}P로 구매하기</button>
+  </form>
+  {% endif %}
+  <a class="btn btn-ghost" href="{% url 'shop:list' %}">취소</a>
+</div>
 {% endblock %}

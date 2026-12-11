@@ -5,19 +5,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}BookTree{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  {% block css %}{% endblock %}
 </head>
-<body>
-  {% for message in messages %}<p class="toast">{{ message }}</p>{% endfor %}
-  <main>{% block content %}{% endblock %}</main>
-  {% if user.is_authenticated %}
-  <nav class="tab-bar">
-    <a href="{% url 'home' %}"{% if active_tab == 'tree' %} aria-current="page"{% endif %}>내 트리</a>
-    <a href="{% url 'rollingpaper:search' %}"{% if active_tab == 'search' %} aria-current="page"{% endif %}>친구 찾기</a>
-    <a href="{% url 'books:list' %}"{% if active_tab == 'books' %} aria-current="page"{% endif %}>책장</a>
-    <a href="{% url 'shop:list' %}"{% if active_tab == 'shop' %} aria-current="page"{% endif %}>상점</a>
-    <a href="{% url 'accounts:mypage' %}"{% if active_tab == 'my' %} aria-current="page"{% endif %}>마이</a>
-  </nav>
-  {% endif %}
+<body class="{% block body_class %}{% endblock %}">
+  <div class="app">
+    {% block header %}{% endblock %}
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="app-footer">{% block bottom %}{% endblock %}{% block tabbar %}{% endblock %}</footer>
+  </div>
+
+  <div class="toasts" aria-live="polite">
+    {% for message in messages %}<p class="toast">{{ message }}</p>{% endfor %}
+  </div>
+
+  <script src="{% static 'js/main.js' %}" defer></script>
+  {% block js %}{% endblock %}
 </body>
 </html>

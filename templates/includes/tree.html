@@ -1,18 +1,12 @@
-{# 트리 + 오너먼트 + 장식 (S04, S06, S19 공용, interface.md 2.2) #}
-{# 넘겨받는 값: tree_owner, ornaments, topper, background #}
-<section class="tree"{% if background %} data-background="{{ background.pk }}"{% endif %}>
-  <h1>{{ tree_owner.nickname }}의 트리</h1>
-  {% if topper %}<div class="tree-topper">{{ topper.name }}</div>{% endif %}
-  <ul class="tree-ornaments">
-    {% for ornament in ornaments %}
-    <li class="ornament{% if ornament.reply_to_id %} ornament--reply{% endif %}" data-ornament="{{ ornament.ornament_id }}">
-      {# 트리 주인은 전부, 친구 트리에서는 내가 단 것만 열 수 있다 (FR-05, FR-06) #}
-      {% if tree_owner == user or ornament.is_mine %}
-      <a href="{% url 'rollingpaper:detail' ornament.pk %}">{{ ornament.ornament.name }}</a>{% if ornament.is_mine %} (내가 씀){% endif %}
-      {% else %}
-      {{ ornament.ornament.name }}
-      {% endif %}
-    </li>
-    {% endfor %}
-  </ul>
-</section>
+{% load static %}
+{# 트리 + 오너먼트 + 장식 (S04, S06, S19 공용). 받는 값: tree_owner, ornaments, topper, background #}
+<div class="tree-stage"{% if background %} style="background-image: url('{% include 'includes/item_src.html' with item=background %}')"{% endif %}>
+  <img class="tree" src="{% static 'images/tree.svg' %}" alt="">
+  <img class="topper" src="{% if topper %}{% include 'includes/item_src.html' with item=topper %}{% else %}{% static 'images/items/6.svg' %}{% endif %}" alt="">
+  {% for message in ornaments %}
+  <a class="ornament slot-{{ forloop.counter }}{% if message.reply_to_id %} ornament--reply{% endif %}"
+     {% if tree_owner == user or message.is_mine %}href="{% url 'rollingpaper:detail' message.pk %}"{% else %}role="button" tabindex="0" data-toast="메시지는 트리 주인만 읽을 수 있어요"{% endif %}>
+    <img src="{% include 'includes/item_src.html' with item=message.ornament %}" alt="{{ message.ornament.name }} 오너먼트">
+  </a>
+  {% endfor %}
+</div>

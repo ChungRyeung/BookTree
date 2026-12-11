@@ -1,13 +1,8 @@
-{# 도서 카드 (S07, S13, S14 공용, interface.md 2.2) #}
-<article class="book-card">
-  {% if book.cover %}
-    <img src="{{ book.cover.url }}" alt="{{ book.title }} 표지">
-  {% else %}
-    <div class="book-cover--default">{{ book.title }}</div>{# 표지가 없으면 기본 표지 (FR-02) #}
-  {% endif %}
-  <h3>{{ book.title }}</h3>
-  <p>{{ book.author }}</p>
-  <p>
-    {% if book.review_count %}★ {{ book.avg_rating|floatformat:1 }} ({{ book.review_count }}){% else %}리뷰 없음{% endif %}
-  </p>
-</article>
+<a class="book-card" href="{% url 'books:detail' book.pk %}">
+  <span class="book-card-cover">{% include 'includes/cover.html' %}</span>
+  <strong>{{ book.title }}</strong>
+  <span class="muted">{{ book.author }}</span>
+  <span>
+    {% if book.review_count %}<span class="star">★</span> {{ book.avg_rating|floatformat:1 }} <span class="faint">리뷰 {{ book.review_count }}</span>{% else %}<span class="faint">리뷰 없음</span>{% endif %}
+  </span>
+</a>

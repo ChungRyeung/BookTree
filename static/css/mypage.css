@@ -1,0 +1,67 @@
+/* mypage */
+.profile { display: flex; flex-direction: column; gap: 16px; padding: 20px; border: 0; }
+.profile-me { display: flex; align-items: center; gap: 14px; }
+.profile-me .avatar { width: 56px; height: 56px; font-size: 22px; }
+.profile .stats { background: var(--cream); }
+
+.tabs { display: flex; }
+
+.tabs a {
+  flex: 1;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  text-align: center;
+  color: var(--ink-300);
+}
+
+.tabs a.is-active { border-bottom: 2px solid var(--pine-700); font-weight: 500; color: var(--pine-700); }
+
+.message-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--white);
+}
+
+.message-item-ornament {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 56px;
+  border-radius: 12px;
+  background: var(--cream);
+}
+
+.message-item-ornament img { width: 38px; }
+.message-item-body { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.message-item-top { display: flex; justify-content: space-between; align-self: stretch; font-size: 13px; font-weight: 500; }
+.message-item-top time { font-size: 12px; font-weight: 400; color: var(--ink-300); }
+
+.message-item-body p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--ink-600);
+}
+
+/* decorate */
+.decorate-preview {
+  display: grid;
+  place-items: center;
+  height: 300px;
+}
+
+.decorate-preview .tree-stage { width: 218px; }
+.decorate-form { display: flex; flex-direction: column; gap: 24px; }
+.decorate-form legend { margin-bottom: 4px; }
+.decorate-form .item-grid { margin-top: 12px; }
+
+.decorate-form .item-card:has(:checked) .badge-owned,
+.decorate-form .item-card:not(:has(:checked)) .badge-applied { display: none; }

@@ -1,23 +1,45 @@
 {% extends 'base.html' %}
+{% load static %}
+
 {% block title %}친구 찾기 · BookTree{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/accounts.css' %}">{% endblock %}
+
+{% block header %}
+<header class="page-header">
+  <h1>친구 찾기</h1>
+</header>
+{% endblock %}
+
 {% block content %}
-<h1>친구 찾기</h1>
-<form method="get">
-  <input type="search" name="q" value="{{ q }}" placeholder="닉네임 또는 아이디">
-  <button type="submit">검색</button>
+<form class="search-field" method="get">
+  {% include 'includes/icon.html' with name='search' %}
+  <input type="search" name="q" value="{{ q }}" placeholder="닉네임 또는 아이디" aria-label="친구 검색" autofocus>
 </form>
 
 {% if q %}
-<ul>
+<p class="caption muted">닉네임 또는 아이디로 찾을 수 있어요 · 검색 결과 {{ results|length }}명</p>
+<ul class="list">
   {% for friend in results %}
   <li>
-    <a href="{% url 'rollingpaper:tree' friend.username %}">
-      {{ friend.nickname }} @{{ friend.username }} · 오너먼트 {{ friend.received_count }}
+    <a class="user-row" href="{% url 'rollingpaper:tree' friend.username %}">
+      <span class="avatar">{{ friend.nickname|first }}</span>
+      <span class="grow">
+        <strong>{{ friend.nickname }}</strong>
+        <small>@{{ friend.username }} · 오너먼트 {{ friend.received_count }}개</small>
+      </span>
+      {% include 'includes/icon.html' with name='next' %}
     </a>
   </li>
   {% empty %}
-  <li>'{{ q }}'에 해당하는 친구가 없어요.</li>
+  <li class="empty">
+    <strong>‘{{ q }}’와 일치하는 친구가 없어요</strong>
+    아이디를 정확히 입력했는지 확인해 주세요
+  </li>
   {% endfor %}
 </ul>
+{% else %}
+<p class="caption muted">닉네임 또는 아이디로 찾을 수 있어요</p>
 {% endif %}
 {% endblock %}
+
+{% block tabbar %}{% include 'includes/tabbar.html' %}{% endblock %}

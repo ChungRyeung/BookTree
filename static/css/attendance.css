@@ -1,0 +1,59 @@
+.streak {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--night-900);
+  color: var(--white);
+}
+
+.streak h2 { display: flex; align-items: center; gap: 8px; font-size: 18px; }
+.streak h2 .icon { width: 22px; height: 22px; color: var(--gold-500); stroke-width: 2.2; }
+.streak p { font-size: 12px; opacity: 0.7; }
+.streak ol { display: flex; gap: 6px; }
+.streak li { flex: 1; height: 8px; border-radius: 4px; background: var(--night-700); }
+.streak li.is-on { background: var(--gold-500); }
+
+.calendar { padding: 14px 12px 12px; border: 0; }
+
+.calendar header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 6px;
+}
+
+.calendar h2 { margin: 0; font-size: 15px; font-weight: 500; }
+.calendar header .icon { width: 18px; height: 18px; color: var(--ink-600); }
+.calendar table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.calendar th { padding: 4px 0; font-size: 12px; font-weight: 400; color: var(--ink-600); }
+.calendar th:first-child { color: var(--berry-600); }
+.calendar td { height: 40px; text-align: center; }
+
+.day {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 13px;
+}
+
+.day.is-other { color: var(--ink-300); opacity: 0.5; }
+.day.is-bonus { background: var(--gold-100); font-weight: 700; color: var(--berry-600); }
+.day.is-attended { background: var(--pine-700); font-weight: 700; color: var(--white); }
+.day.is-today { outline: 2px solid var(--gold-500); }
+
+.legend { display: flex; gap: 14px; padding: 6px 4px 0; font-size: 12px; color: var(--ink-600); }
+.legend li { display: flex; align-items: center; gap: 4px; }
+.legend li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; }
+.legend li:nth-child(1)::before { background: var(--pine-700); }
+.legend li:nth-child(2)::before { border: 1.5px solid var(--gold-500); }
+.legend li:nth-child(3)::before { background: var(--gold-100); }
+
+.rules { border: 0; }
+.rules dl { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; font-size: 13px; }
+.rules dl div { display: flex; justify-content: space-between; }
+.rules dt { color: var(--ink-600); }
+.rules dd { font-weight: 700; color: var(--pine-700); }

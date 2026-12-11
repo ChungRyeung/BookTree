@@ -1,33 +1,59 @@
 {% extends 'base.html' %}
+{% load static %}
+
 {% block title %}{{ book.title }} · BookTree{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/books.css' %}">{% endblock %}
+{% block header %}{% include 'includes/topbar.html' with title='책 정보' %}{% endblock %}
+
 {% block content %}
-{% include 'includes/book_card.html' %}
-<p>{{ book.publisher }}</p>
-<p>{{ book.description|linebreaksbr }}</p>
-<p>{{ book.gift_count }}번 선물됐어요</p>
+<div class="book-hero">{% include 'includes/cover.html' %}</div>
 
-<section>
-  <h2>리뷰 {{ book.review_count }}</h2>
-  {% if not book.review_count %}<p>첫 리뷰를 남겨 주세요</p>{% endif %}
-  {% if not my_review %}<a href="{% url 'books:review_create' book.pk %}">리뷰 쓰기</a>{% endif %}
+<div class="book-title">
+  <h2 class="display">{{ book.title }}</h2>
+  <p class="caption muted">{{ book.author }} · {{ book.publisher }}</p>
+</div>
 
-  {% if my_review %}
-  <article class="review review--mine">
-    <p>{{ my_review.user.nickname }} · {{ my_review.created_at|date:"Y.m.d" }} · ★ {{ my_review.rating }}</p>
-    <p>{{ my_review.content|linebreaksbr }}</p>
-    <a href="{% url 'books:review_update' my_review.pk %}">수정</a>
-    <form method="post" action="{% url 'books:review_delete' my_review.pk %}" onsubmit="return confirm('리뷰를 지울까요?')">
-      {% csrf_token %}
-      <button type="submit">삭제</button>
-    </form>
-  </article>
-  {% endif %}
+<div class="stats">
+  <div><strong><span class="star">★</span> {% if book.review_count %}{{ book.avg_rating|floatformat:1 }}{% else %}-{% endif %}</strong><span>평균 별점</span></div>
+  <div><strong>{{ book.review_count }}</strong><span>리뷰</span></div>
+  <div><strong>{{ book.gift_count }}번</strong><span>선물됐어요</span></div>
+</div>
 
-  {% for review in reviews %}
-  <article class="review">
-    <p>{{ review.user.nickname }} · {{ review.created_at|date:"Y.m.d" }} · ★ {{ review.rating }}</p>
-    <p>{{ review.content|linebreaksbr }}</p>
-  </article>
-  {% endfor %}
+{% if book.description %}
+<div class="card">
+  <h2>책 소개</h2>
+  <p>{{ book.description|linebreaksbr }}</p>
+</div>
+{% endif %}
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="title-m">리뷰 <em>{{ book.review_count }}</em></h2>
+    {% if not my_review %}
+    <a class="btn btn-primary btn-sm" href="{% url 'books:review_create' book.pk %}">{% include 'includes/icon.html' with name='edit' %}리뷰 쓰기</a>
+    {% endif %}
+  </div>
+  <ul class="list">
+    {% if my_review %}
+    <li>{% include 'includes/review.html' with review=my_review is_mine=True %}</li>
+    {% endif %}
+    {% for review in reviews %}
+    <li>{% include 'includes/review.html' %}</li>
+    {% empty %}
+    {% if not my_review %}<li class="empty">첫 리뷰를 남겨 주세요</li>{% endif %}
+    {% endfor %}
+  </ul>
 </section>
+
+{% if my_review %}
+<dialog id="review-delete-dialog" class="dialog">
+  <h2>리뷰를 지울까요?</h2>
+  <p>지운 리뷰는 되돌릴 수 없어요.</p>
+  <form method="post" action="{% url 'books:review_delete' my_review.pk %}">
+    {% csrf_token %}
+    <button class="btn btn-secondary" formmethod="dialog" formnovalidate>취소</button>
+    <button class="btn btn-danger">삭제</button>
+  </form>
+</dialog>
+{% endif %}
 {% endblock %}

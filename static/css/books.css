@@ -1,0 +1,114 @@
+/* list */
+.book-search { margin: 0 var(--gutter); }
+
+.popular {
+  display: flex;
+  gap: 12px;
+  margin: 0 calc(var(--gutter) * -1);
+  padding: 0 var(--gutter);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 var(--gutter);
+  scrollbar-width: none;
+}
+
+.popular li { flex: 0 0 132px; scroll-snap-align: start; }
+
+.popular-cover {
+  --cover-w: 96px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 170px;
+  margin-bottom: 8px;
+  border-radius: 14px;
+  background: var(--gold-100);
+}
+
+.rank {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ink-300);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--white);
+}
+
+.popular li:first-child .rank { background: var(--pine-700); }
+.popular li:nth-child(2) .rank,
+.popular li:nth-child(3) .rank { background: var(--gold-500); }
+
+.popular strong,
+.book-card strong { display: block; font-size: 13px; font-weight: 500; }
+
+.popular small { font-size: 12px; color: var(--pine-700); }
+
+.book-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 16px;
+}
+
+.book-card { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+
+.book-card-cover {
+  display: grid;
+  place-items: center;
+  height: 196px;
+  margin-bottom: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--white);
+}
+
+/* detail */
+.book-hero {
+  --cover-w: 134px;
+  display: grid;
+  place-items: center;
+  height: 230px;
+  border-radius: 20px;
+  background: var(--gold-100);
+}
+
+.book-hero .cover { box-shadow: var(--shadow); }
+.book-title { text-align: center; }
+
+.review { display: flex; flex-direction: column; gap: 10px; }
+.review header { display: flex; align-items: center; gap: 10px; }
+.review .avatar { width: 32px; height: 32px; font-size: 13px; }
+.review strong { display: block; font-size: 13px; }
+.review time { font-size: 12px; color: var(--ink-300); }
+.review > p { font-size: 13px; color: var(--ink-900); }
+.review.is-mine { border-color: transparent; background: var(--pine-100); }
+.review.is-mine .avatar { background: var(--white); }
+
+.review-actions { display: flex; justify-content: flex-end; gap: 12px; font-size: 12px; color: var(--ink-600); }
+.review-actions button { color: var(--berry-600); }
+
+/* review form: 고른 별과 그 앞의 별까지 채움 */
+.rating-input { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.star-input { display: flex; gap: 6px; }
+.star-input input { position: absolute; opacity: 0; pointer-events: none; }
+
+.star-input label {
+  font-size: 40px;
+  line-height: 1;
+  color: var(--line);
+  cursor: pointer;
+}
+
+.star-input label:has(:checked),
+.star-input label:has(~ label :checked) { color: var(--gold-500); }
+.star-input:hover label { color: var(--line); }
+.star-input label:hover,
+.star-input label:has(~ label:hover) { color: var(--gold-500); }
+.star-input label:has(:focus-visible) { outline: 2px solid var(--pine-700); outline-offset: 2px; border-radius: 4px; }
+
+.rating-input output { font-size: 13px; font-weight: 500; color: var(--pine-700); }

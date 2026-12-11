@@ -1,0 +1,7 @@
+<div class="steps">
+  STEP {{ step }} / 2 · {% if step == 1 %}책 뽑기{% else %}메시지 쓰기{% endif %}
+  <ol>
+    <li class="is-done"></li>
+    <li{% if step == 2 %} class="is-done"{% endif %}></li>
+  </ol>
+</div>
