@@ -78,7 +78,7 @@
 
 ## 4. AI 인용 추천 (FE-14)
 
-API는 만들어 두었다(`cr001-quote-api`). 다만 GMS 연결 전이라 지금은 발췌문이 있는 책이면 항상 502 `LLM_ERROR`가 온다. 오류 화면부터 먼저 만들어 보기 좋다. 형식은 interface.md 3.6이고 바뀌면 바로 알려 줄게.
+GMS 연동까지 끝나서 실제 추천이 온다. 응답은 보통 3~5초 걸린다. 로컬에서 쓰려면 `.env`에 GMS 키를 넣어야 하고(README 참고), 키가 없으면 502 `LLM_ERROR`가 온다. 형식은 interface.md 3.6이다.
 
 - S08에서 `fetch`로 `POST /books/<book_id>/quotes/`를 부른다. URL은 `{% url 'books:quotes' book.pk %}`.
 - 헤더 `X-CSRFToken`에 CSRF 토큰을 넣는다. 본문은 없다.
@@ -110,4 +110,4 @@ python manage.py seed_demo
 - S11에는 `my_replies`가 넘어간다. 이미 답장했으면 버튼 문구를 바꾸는 데 쓴다.
 - 트리에서 답장 오너먼트는 `<li>`에 `ornament--reply` 클래스가 붙는다. 모양을 다르게 하고 싶으면 이걸 쓰면 된다.
 
-이제 남은 건 GMS 연동 전이라 502만 오는 AI 추천 API뿐이다.
+AI 추천 API도 GMS 연동이 끝나서 실제 추천이 온다. 로컬에서 쓰려면 `.env`에 GMS 키를 넣어야 하고, 없으면 502가 온다.

@@ -1,11 +1,12 @@
 """AI 인용 문장 추천 (CR-001, FR-15, database.md 4.4, 4.5)
 
 뷰(books.views.quote_recommend)는 이 모듈만 부른다.
-LLM을 실제로 부르는 건 call_llm 하나뿐이라, GMS 호출 형식이 정해지면 거기만 채우면 된다.
+LLM은 SSAFY GMS를 거쳐 Anthropic Messages API로 부른다 (call_llm). 모델은 .env의 QUOTE_MODEL.
 """
 import json
 import re
 
+import anthropic
 from django.conf import settings
 from django.db.models import F
 from django.utils import timezone
@@ -73,14 +74,87 @@ def build_prompt(book, excerpts):
 
 # ---------------------------------------------------------------- LLM 호출
 
-def call_llm(system, prompt, *, model, timeout):
-    """LLM에 한 번 묻고 응답 텍스트를 돌려준다.
+# 응답 JSON 모양을 API에 넘겨서 이 형식으로만 받는다 (structured outputs).
+QUOTE_SCHEMA = {
+    'type': 'object',
+    'properties': {
+        'quotes': {
+            'type': 'array',
+            'items': {
+                'type': 'object',
+                'properties': {'text': {'type': 'string'}, 'reason': {'type': 'string'}},
+                'required': ['text', 'reason'],
+                'additionalProperties': False,
+            },
+        },
+    },
+    'required': ['quotes'],
+    'additionalProperties': False,
+}
 
-    GMS 호출 형식(OpenAI 호환인지, 회사별 원래 형식인지)을 확인한 뒤 채운다.
-    그 전까지는 설정이 없다고 보고 LLMNotConfigured를 낸다.
-    시간 초과는 LLMTimeout, 그 밖의 호출 실패는 LLMError로 바꿔서 내야 한다.
+# 모델마다 생각(thinking)을 끄는 방법이 다르다. 고르기만 하는 일이라 끄고 빨리 받는다.
+# Sonnet 5.5는 disabled를 안 받아서 between_tools로 끈다. 목록에 없는 모델은 기본값.
+THINKING_OFF = {
+    'claude-sonnet-5-5': {'type': 'between_tools'},
+    'claude-haiku-5-5': {'type': 'disabled'},
+}
+# 안전 분류기가 거절하면 서버에서 다른 모델로 한 번 더 돌려 준다. 지원하는 모델만.
+FALLBACK_MODELS = {'claude-sonnet-5-5', 'claude-opus-5-5'}
+
+
+def get_client(timeout):
+    """GMS를 거쳐 Anthropic Messages API를 부르는 클라이언트.
+
+    GMS는 키를 x-api-key 헤더로만 받는다. SDK는 키를 Authorization 헤더로도
+    보내는데 그러면 GMS가 401을 줘서, Authorization은 빼고 x-api-key만 보낸다.
+    재시도는 10초 안에 끝내야 해서 하지 않는다.
     """
-    raise LLMNotConfigured  # TODO(CR-001-3): GMS 형식 확인 후 구현
+    key = settings.LLM_API_KEY
+    return anthropic.Anthropic(
+        api_key=key,
+        base_url=settings.LLM_BASE_URL,
+        default_headers={'x-api-key': key, 'Authorization': anthropic.omit},
+        timeout=timeout,
+        max_retries=0,
+    )
+
+
+def call_llm(system, prompt, *, model, timeout):
+    """LLM에 한 번 묻고 응답 텍스트(JSON 문자열)를 돌려준다.
+
+    시간 초과는 LLMTimeout, 그 밖의 호출 실패와 거절은 LLMError로 바꿔서 낸다.
+    """
+    params = {
+        'model': model,
+        'max_tokens': 1024,  # 문장 3개 + 이유면 300~500 토큰이라 넉넉하다
+        'system': system,
+        'messages': [{'role': 'user', 'content': prompt}],
+        'output_config': {'effort': 'low', 'format': {'type': 'json_schema', 'schema': QUOTE_SCHEMA}},
+    }
+    if model in THINKING_OFF:
+        params['thinking'] = THINKING_OFF[model]
+
+    client = get_client(timeout)
+    try:
+        if model in FALLBACK_MODELS:
+            response = client.beta.messages.create(
+                betas=['server-side-fallback-2026-07-01'], fallbacks='default', **params
+            )
+        else:
+            response = client.messages.create(**params)
+    except anthropic.APITimeoutError as e:
+        raise LLMTimeout(str(e))
+    except anthropic.APIError as e:  # 인증, 4xx/5xx, 연결 실패
+        raise LLMError(str(e))
+
+    if response.stop_reason == 'refusal':
+        raise LLMError('모델이 응답을 거절했다')
+    if response.stop_reason == 'max_tokens':
+        raise BadResponse('응답이 중간에 잘렸다')
+    text = next((b.text for b in response.content if b.type == 'text'), None)
+    if text is None:
+        raise BadResponse('텍스트 응답이 없다')
+    return text
 
 
 def is_configured():
