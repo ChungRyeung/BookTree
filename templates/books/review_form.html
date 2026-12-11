@@ -1,12 +1,48 @@
 {% extends 'base.html' %}
-{% block title %}리뷰 {% if is_edit %}고치기{% else %}쓰기{% endif %} · BookTree{% endblock %}
-{% block content %}
-<p>{{ book.title }} / {{ book.author }}</p>
+{% load static %}
 
-<form method="post">
+{% block title %}리뷰 {% if is_edit %}수정{% else %}쓰기{% endif %} · BookTree{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/books.css' %}">{% endblock %}
+
+{% block header %}
+{% if is_edit %}
+{% include 'includes/topbar.html' with title='리뷰 수정' %}
+{% else %}
+{% include 'includes/topbar.html' with title='리뷰 쓰기' %}
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<form id="review-form" class="form" method="post">
   {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">{% if is_edit %}고치기{% else %}남기기{% endif %}</button>
+  <div class="book-strip">
+    {% include 'includes/cover.html' %}
+    <div>
+      <p><strong>{{ book.title }}</strong></p>
+      <p class="caption muted">{{ book.author }}</p>
+    </div>
+  </div>
+
+  <fieldset class="rating-input">
+    <legend class="title-m center">이 책은 어땠나요?</legend>
+    <div class="star-input">
+      {% for radio in form.rating %}<label aria-label="{{ forloop.counter }}점">{{ radio.tag }}★</label>{% endfor %}
+    </div>
+    <output data-rating-text>별을 눌러 평가해 주세요</output>
+    {{ form.rating.errors }}
+  </fieldset>
+
+  <div class="field">
+    <label for="id_content">리뷰</label>
+    <textarea id="id_content" name="content" maxlength="500" rows="5" placeholder="책에 대한 생각을 자유롭게 남겨 주세요" required>{{ form.content.value|default:'' }}</textarea>
+    {{ form.content.errors }}
+  </div>
+  <p class="caption muted">리뷰는 닉네임과 함께 책장에 공개돼요 · 책 한 권에 리뷰 1개</p>
 </form>
-<a href="{% url 'books:detail' book.pk %}">취소</a>
+{% endblock %}
+
+{% block bottom %}
+<div class="bottom-bar">
+  <button class="btn btn-primary" form="review-form">{% if is_edit %}저장하기{% else %}리뷰 등록{% endif %}</button>
+</div>
 {% endblock %}

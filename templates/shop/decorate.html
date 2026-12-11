@@ -1,12 +1,87 @@
 {% extends 'base.html' %}
-{% block title %}트리 꾸미기 · BookTree{% endblock %}
-{% block content %}
-{% include 'includes/tree.html' with ornaments=None %}
+{% load static %}
 
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">저장</button>
-</form>
-<a href="{% url 'shop:list' %}">상점에서 더 사기</a>
+{# 미리보기는 decorate.js, 저장은 POST로만 #}
+
+{% block title %}트리 꾸미기 · BookTree{% endblock %}
+{% block css %}
+<link rel="stylesheet" href="{% static 'css/rollingpaper.css' %}">
+<link rel="stylesheet" href="{% static 'css/shop.css' %}">
+<link rel="stylesheet" href="{% static 'css/mypage.css' %}">
 {% endblock %}
+
+{% block header %}
+{% include 'includes/topbar.html' with title='내 트리 꾸미기' %}
+<div class="decorate-preview sky">{% include 'includes/tree.html' with ornaments=None %}</div>
+{% endblock %}
+
+{% block content %}
+<form id="decorate-form" class="decorate-form" method="post">
+  {% csrf_token %}
+  <fieldset>
+    <legend class="title-m">토퍼</legend>
+    <p class="caption muted">보유한 아이템 · 눌러서 미리 보세요</p>
+    <div class="item-grid">
+      {% for radio in form.topper %}
+      {% with item=radio.data.value.instance %}
+      <label class="item-card" data-preview="topper" data-src="{% include 'includes/item_src.html' %}">
+        {{ radio.tag }}
+        <span class="item-thumb"><img src="{% include 'includes/item_src.html' %}" alt=""></span>
+        <strong>{{ item.name }}</strong>
+        <span class="item-meta">
+          <span class="price">{% if item.is_default %}기본{% else %}{{ item.price }}P{% endif %}</span>
+          <span class="badge badge-owned">보유 중</span>
+          <span class="badge badge-applied">{% include 'includes/icon.html' with name='check' %}적용 중</span>
+        </span>
+      </label>
+      {% endwith %}
+      {% endfor %}
+    </div>
+    {{ form.topper.errors }}
+  </fieldset>
+
+  <fieldset>
+    <legend class="title-m">배경</legend>
+    <div class="item-grid">
+      {# 폼 선택지에 '배경 없음'이 없어 직접 추가 #}
+      <label class="item-card" data-preview="background" data-src="">
+        <input type="radio" name="background" value=""{% if not form.background.value %} checked{% endif %}>
+        <span class="item-thumb sky"></span>
+        <strong>배경 없음</strong>
+        <span class="item-meta">
+          <span class="price">기본</span>
+          <span class="badge badge-owned">보유 중</span>
+          <span class="badge badge-applied">{% include 'includes/icon.html' with name='check' %}적용 중</span>
+        </span>
+      </label>
+      {% for radio in form.background %}
+      {% with item=radio.data.value.instance %}
+      {% if item %}
+      <label class="item-card" data-preview="background" data-src="{% include 'includes/item_src.html' %}">
+        {{ radio.tag }}
+        <span class="item-thumb sky"><img src="{% include 'includes/item_src.html' %}" alt=""></span>
+        <strong>{{ item.name }}</strong>
+        <span class="item-meta">
+          <span class="price">{{ item.price }}P</span>
+          <span class="badge badge-owned">보유 중</span>
+          <span class="badge badge-applied">{% include 'includes/icon.html' with name='check' %}적용 중</span>
+        </span>
+      </label>
+      {% endif %}
+      {% endwith %}
+      {% endfor %}
+    </div>
+    {{ form.background.errors }}
+  </fieldset>
+
+  <a class="link small center" href="{% url 'shop:list' %}?category=decoration">상점에서 장식 더 보기</a>
+</form>
+{% endblock %}
+
+{% block bottom %}
+<div class="bottom-bar">
+  <button class="btn btn-primary" form="decorate-form">저장하기</button>
+</div>
+{% endblock %}
+
+{% block js %}<script src="{% static 'js/decorate.js' %}" defer></script>{% endblock %}

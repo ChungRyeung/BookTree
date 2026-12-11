@@ -1,6 +1,37 @@
 {% extends 'base.html' %}
+{% load static %}
+
+{% block css %}
+<link rel="stylesheet" href="{% static 'css/accounts.css' %}">
+<link rel="stylesheet" href="{% static 'css/rollingpaper.css' %}">
+{% endblock %}
+
+{% block body_class %}night{% endblock %}
+
 {% block content %}
-<h1>BookTree</h1>
-<a href="{% url 'accounts:login' %}">로그인</a>
-<a href="{% url 'accounts:signup' %}">회원가입</a>
+<section class="landing">
+  <p class="eyebrow">2026 크리스마스 롤링페이퍼</p>
+  <h1 class="logo">BookTree</h1>
+  <p class="muted">책 한 권으로 마음을 걸어 주세요</p>
+
+  <div class="tree-stage">
+    <img class="tree" src="{% static 'images/tree.svg' %}" alt="">
+    <img class="topper" src="{% static 'images/items/6.svg' %}" alt="">
+    <img class="ornament slot-1" src="{% static 'images/items/2.svg' %}" alt="">
+    <img class="ornament slot-2" src="{% static 'images/items/1.svg' %}" alt="">
+    <img class="ornament slot-3" src="{% static 'images/items/3.svg' %}" alt="">
+    <img class="ornament slot-4" src="{% static 'images/items/5.svg' %}" alt="">
+    <img class="ornament slot-5" src="{% static 'images/items/4.svg' %}" alt="">
+    <img class="ornament slot-6" src="{% static 'images/items/3.svg' %}" alt="">
+    <img class="ornament slot-7" src="{% static 'images/items/1.svg' %}" alt="">
+  </div>
+</section>
+{% endblock %}
+
+{% block bottom %}
+<div class="bottom-bar stack">
+  <a class="btn btn-accent" href="{% url 'accounts:login' %}">로그인</a>
+  <a class="btn btn-secondary" href="{% url 'accounts:signup' %}">회원가입</a>
+  <p class="caption muted center">AI가 골라 준 책 속 문장으로 친구 트리에 마음을 걸어요</p>
+</div>
 {% endblock %}

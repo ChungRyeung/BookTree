@@ -1,18 +1,46 @@
 {% extends 'base.html' %}
+{% load static %}
+
 {% block title %}책 뽑기 · BookTree{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/rollingpaper.css' %}">{% endblock %}
+
+{% block header %}
+{% include 'includes/topbar.html' with title='오너먼트 달기' %}
+{% include 'includes/steps.html' with step=1 %}
+{% endblock %}
+
 {% block content %}
-<p>{{ tree_owner.nickname }}에게 보낼 책</p>
-{% if reply_to %}<p>답장하는 중이에요</p>{% endif %}
+{% if reply_to %}<p class="reply-note">{{ reply_to.created_at|date:'n월 j일' }}에 받은 메시지에 답장하는 중이에요</p>{% endif %}
 
 {% if book %}
-  {% include 'includes/book_card.html' %}
-  <p>{{ book.publisher }}</p>
-  <p>{{ book.description|linebreaksbr }}</p>
-  <p>{{ book.gift_count }}번 선물됐어요</p>
-
-  <a href="{% url 'rollingpaper:draw' tree_owner.username %}{% if reply_to %}?reply_to={{ reply_to.pk }}{% endif %}">다른 책 뽑기</a>
-  <a href="{% url 'rollingpaper:create' tree_owner.username book.pk %}{% if reply_to %}?reply_to={{ reply_to.pk }}{% endif %}">이 책으로 쓰기</a>
+<section class="pick">
+  <p class="muted">{{ tree_owner.nickname }}님에게 보낼 책이 뽑혔어요</p>
+  <div class="pick-stage">{% include 'includes/cover.html' %}</div>
+  <div>
+    <h2 class="display">{{ book.title }}</h2>
+    <p class="caption muted">{{ book.author }} · {{ book.publisher }}</p>
+    <p class="caption muted">
+      {% if book.review_count %}<span class="star">★</span> {{ book.avg_rating|floatformat:1 }} · 리뷰 {{ book.review_count }}개{% else %}리뷰 없음{% endif %}
+      · {{ book.gift_count }}번 선물됐어요
+    </p>
+  </div>
+  {% if book.description %}
+  <div class="card">
+    <h2>책 소개</h2>
+    <p>{{ book.description|linebreaksbr }}</p>
+  </div>
+  {% endif %}
+</section>
 {% else %}
-  <p>아직 등록된 책이 없어요</p>
+<p class="empty">아직 등록된 책이 없어요</p>
+{% endif %}
+{% endblock %}
+
+{% block bottom %}
+{% if book %}
+<div class="bottom-bar stack">
+  <a class="btn btn-primary" href="{% url 'rollingpaper:create' tree_owner.username book.pk %}{% if reply_to %}?reply_to={{ reply_to.pk }}{% endif %}">이 책으로 쓰기</a>
+  <a class="btn btn-ghost" href="{% url 'rollingpaper:draw' tree_owner.username %}{% if reply_to %}?reply_to={{ reply_to.pk }}{% endif %}">다른 책 뽑기</a>
+</div>
 {% endif %}
 {% endblock %}

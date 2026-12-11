@@ -1,14 +1,91 @@
 {% extends 'base.html' %}
-{% block title %}메시지 쓰기 · BookTree{% endblock %}
-{% block content %}
-<p>To. {{ tree_owner.nickname }}</p>
-{% if reply_to %}<p>{{ reply_to.created_at|date:"Y.m.d" }}에 받은 메시지에 답장해요</p>{% endif %}
-<p>{{ book.title }} / {{ book.author }}</p>
+{% load static %}
 
-<form method="post">
+{# 작성·수정(is_edit) 공용. action을 비우면 현재 URL(쿼리 포함)로 전송 #}
+
+{% block title %}{% if is_edit %}메시지 수정{% else %}메시지 쓰기{% endif %} · BookTree{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/rollingpaper.css' %}">{% endblock %}
+
+{% block header %}
+{% if is_edit %}
+{% include 'includes/topbar.html' with title='메시지 수정' %}
+{% else %}
+{% include 'includes/topbar.html' with title='오너먼트 달기' %}
+{% include 'includes/steps.html' with step=2 %}
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if reply_to %}<p class="reply-note">{{ reply_to.created_at|date:'n월 j일' }}에 받은 메시지에 답장해요</p>{% endif %}
+
+<form id="message-form" class="message-form" method="post">
   {% csrf_token %}
   {% if reply_to %}<input type="hidden" name="reply_to" value="{{ reply_to.pk }}">{% endif %}
-  {{ form.as_p }}
-  <button type="submit">{% if is_edit %}고치기{% else %}트리에 걸기{% endif %}</button>
+  {{ form.non_field_errors }}
+
+  <div class="book-strip">
+    {% include 'includes/cover.html' %}
+    <div>
+      <p class="caption muted">To. {{ tree_owner.nickname }} · {% if is_edit %}함께 보낸 책{% else %}선택한 책{% endif %}</p>
+      <p><strong>{{ book.title }}</strong></p>
+      <p class="caption muted">{{ book.author }}</p>
+    </div>
+  </div>
+
+  <fieldset class="field">
+    <legend>어떻게 쓸까요?</legend>
+    <div class="chips">
+      {% for radio in form.kind %}{% if radio.data.value %}<label class="chip">{{ radio.tag }}{{ radio.choice_label }}</label>{% endif %}{% endfor %}
+    </div>
+    {{ form.kind.errors }}
+  </fieldset>
+
+  <div class="field quote-field">
+    <div class="field-head">
+      <label for="id_quote">인용할 문장 (선택)</label>
+      <button type="button" class="ai-button" data-recommend="{% url 'books:quotes' book.pk %}">
+        {% include 'includes/icon.html' with name='sparkle' %}<span>AI 추천 문장 받기</span>
+      </button>
+    </div>
+    <textarea id="id_quote" name="quote" maxlength="150" rows="4" placeholder="책에서 마음에 남은 문장을 옮겨 적어 주세요">{{ form.quote.value|default:'' }}</textarea>
+    {{ form.quote.errors }}
+    <div id="ai-quotes" class="ai-quotes" hidden>
+      <p class="caption muted" data-status></p>
+      <ul class="list"></ul>
+    </div>
+    <template id="ai-quote-item">
+      <li><button type="button" class="ai-quote"><q></q><small></small></button></li>
+    </template>
+  </div>
+
+  <div class="field">
+    <label for="id_content">메시지</label>
+    <textarea id="id_content" name="content" maxlength="300" rows="5" placeholder="따뜻한 마음을 적어 주세요" required>{{ form.content.value|default:'' }}</textarea>
+    {{ form.content.errors }}
+  </div>
+
+  <fieldset class="field">
+    <legend>오너먼트 고르기</legend>
+    <div class="ornament-picker">
+      {% for radio in form.ornament %}
+      <label class="ornament-option">
+        {{ radio.tag }}
+        <img src="{% include 'includes/item_src.html' with item=radio.data.value.instance %}" alt="{{ radio.choice_label }}">
+      </label>
+      {% endfor %}
+      <a class="ornament-option more" href="{% url 'shop:list' %}?category=ornament">
+        {% include 'includes/icon.html' with name='plus' %}상점
+      </a>
+    </div>
+    {{ form.ornament.errors }}
+  </fieldset>
 </form>
 {% endblock %}
+
+{% block bottom %}
+<div class="bottom-bar">
+  <button class="btn btn-primary" form="message-form">{% if is_edit %}저장하기{% else %}트리에 걸기{% endif %}</button>
+</div>
+{% endblock %}
+
+{% block js %}<script src="{% static 'js/recommend.js' %}" defer></script>{% endblock %}

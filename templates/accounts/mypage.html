@@ -1,35 +1,62 @@
 {% extends 'base.html' %}
-{% block title %}마이페이지 · BookTree{% endblock %}
-{% block content %}
-<h1>{{ profile.nickname }}</h1>
-<p>@{{ profile.username }} · {{ profile.points }}P</p>
-<ul>
-  <li>받은 오너먼트 {{ received_count }}</li>
-  <li>보낸 오너먼트 {{ sent_count }}</li>
-  <li><a href="{% url 'attendance:calendar' %}">연속 출석 {{ streak }}일</a></li>
-</ul>
+{% load static %}
 
-<nav>
-  <a href="?tab=received"{% if tab == 'received' %} aria-current="page"{% endif %}>받은 메시지</a>
-  <a href="?tab=sent"{% if tab == 'sent' %} aria-current="page"{% endif %}>보낸 메시지</a>
+{% block title %}마이페이지 · BookTree{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/mypage.css' %}">{% endblock %}
+
+{% block header %}
+<header class="page-header">
+  <h1>마이페이지</h1>
+  <form method="post" action="{% url 'accounts:logout' %}">
+    {% csrf_token %}
+    <button class="icon-btn" aria-label="로그아웃">{% include 'includes/icon.html' with name='logout' %}</button>
+  </form>
+</header>
+{% endblock %}
+
+{% block content %}
+<section class="card profile">
+  <div class="profile-me">
+    <span class="avatar">{{ profile.nickname|first }}</span>
+    <div class="grow">
+      <p class="title-m">{{ profile.nickname }}</p>
+      <p class="caption muted">@{{ profile.username }}</p>
+    </div>
+    <span class="points">{{ profile.points }}P</span>
+  </div>
+  <div class="stats">
+    <div><strong>{{ received_count }}</strong><span>받은 오너먼트</span></div>
+    <div><strong>{{ sent_count }}</strong><span>보낸 오너먼트</span></div>
+    <a href="{% url 'attendance:calendar' %}"><strong>{{ streak }}일</strong><span>연속 출석</span></a>
+  </div>
+</section>
+
+<nav class="tabs">
+  <a href="?tab=received"{% if tab == 'received' %} class="is-active" aria-current="page"{% endif %}>받은 메시지 {{ received_count }}</a>
+  <a href="?tab=sent"{% if tab == 'sent' %} class="is-active" aria-current="page"{% endif %}>보낸 메시지 {{ sent_count }}</a>
 </nav>
 
-<ul>
+<ul class="list">
   {% for message in message_list %}
   <li>
-    {{ message.ornament.name }} ·
-    {% if tab == 'received' %}{{ message.sender.nickname }}{% else %}{{ message.receiver.nickname }}{% endif %} ·
-    {{ message.book.title }} / {{ message.book.author }} ·
-    {{ message.content|truncatechars:40 }} ·
-    {{ message.created_at|date:"Y.m.d" }}
+    <a class="message-item" href="{% url 'rollingpaper:detail' message.pk %}">
+      <span class="message-item-ornament">
+        <img src="{% include 'includes/item_src.html' with item=message.ornament %}" alt="">
+      </span>
+      <span class="message-item-body grow">
+        <span class="message-item-top">
+          {% if tab == 'sent' %}To. {{ message.receiver.nickname }}{% else %}From. {{ message.sender.nickname }}{% endif %}
+          <time datetime="{{ message.created_at|date:'Y-m-d' }}">{{ message.created_at|date:'m.d' }}</time>
+        </span>
+        <span class="tag">{% include 'includes/icon.html' with name='book' %}{{ message.book.title }} · {{ message.book.author }}</span>
+        <p>{{ message.content }}</p>
+      </span>
+    </a>
   </li>
   {% empty %}
-  <li>아직 메시지가 없어요.</li>
+  <li class="empty">{% if tab == 'sent' %}아직 보낸 메시지가 없어요{% else %}아직 받은 메시지가 없어요{% endif %}</li>
   {% endfor %}
 </ul>
-
-<form method="post" action="{% url 'accounts:logout' %}">
-  {% csrf_token %}
-  <button type="submit">로그아웃</button>
-</form>
 {% endblock %}
+
+{% block tabbar %}{% include 'includes/tabbar.html' %}{% endblock %}

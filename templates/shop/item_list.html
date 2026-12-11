@@ -1,27 +1,43 @@
 {% extends 'base.html' %}
-{% block title %}상점 · BookTree{% endblock %}
-{% block content %}
-<h1>상점</h1>
-<p>내 포인트 {{ points }}P</p>
+{% load static %}
 
-<nav>
-  <a href="?category=all"{% if category == 'all' %} aria-current="page"{% endif %}>전체</a>
-  <a href="?category=ornament"{% if category == 'ornament' %} aria-current="page"{% endif %}>오너먼트</a>
-  <a href="?category=decoration"{% if category == 'decoration' %} aria-current="page"{% endif %}>트리 장식</a>
+{% block title %}상점 · BookTree{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/shop.css' %}">{% endblock %}
+
+{% block header %}
+<header class="page-header">
+  <h1>상점</h1>
+  <span class="points">{{ points }}P</span>
+</header>
+{% endblock %}
+
+{% block content %}
+<nav class="chips">
+  <a class="chip{% if category == 'all' %} is-active{% endif %}" href="?category=all">전체</a>
+  <a class="chip{% if category == 'ornament' %} is-active{% endif %}" href="?category=ornament">오너먼트</a>
+  <a class="chip{% if category == 'decoration' %} is-active{% endif %}" href="?category=decoration">트리 장식</a>
 </nav>
 
-<ul>
+<ul class="item-grid">
   {% for item in items %}
-  <li>
-    {{ item.name }} · {{ item.price }}P ·
-    {% if item.status == 'APPLIED' %}적용 중
-    {% elif item.status == 'OWNED' %}보유
-    {% else %}<a href="{% url 'shop:buy' item.pk %}">사기</a>{% endif %}
+  <li class="item-card{% if item.status == 'APPLIED' %} is-applied{% endif %}">
+    <span class="item-thumb{% if item.slot == 'BACKGROUND' %} sky{% endif %}"><img src="{% include 'includes/item_src.html' %}" alt=""></span>
+    <strong>{{ item.name }}</strong>
+    <div class="item-meta">
+      <span class="price">{{ item.price }}P</span>
+      {% if item.status == 'APPLIED' %}
+      <span class="badge badge-applied">{% include 'includes/icon.html' with name='check' %}적용 중</span>
+      {% elif item.status == 'OWNED' %}
+      <span class="badge">보유 중</span>
+      {% else %}
+      <a class="badge badge-buy" href="{% url 'shop:buy' item.pk %}">구매</a>
+      {% endif %}
+    </div>
   </li>
   {% empty %}
-  <li>아이템이 없어요.</li>
+  <li class="empty">판매 중인 아이템이 없어요</li>
   {% endfor %}
 </ul>
-
-<a href="{% url 'shop:decorate' %}">트리 꾸미기</a>
 {% endblock %}
+
+{% block tabbar %}{% include 'includes/tabbar.html' %}{% endblock %}
