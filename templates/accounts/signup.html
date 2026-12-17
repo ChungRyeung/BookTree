@@ -1,11 +1,45 @@
 {% extends 'base.html' %}
+{% load static %}
+
 {% block title %}회원가입 · BookTree{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/accounts.css' %}">{% endblock %}
+{% block header %}{% include 'includes/topbar.html' with title='회원가입' %}{% endblock %}
+
 {% block content %}
-<h1>회원가입</h1>
-<form method="post">
+<div class="intro">
+  <h2 class="title-l">나만의 트리를 만들어 볼까요?</h2>
+  <p class="muted">닉네임은 친구 트리에 오너먼트를 달 때 보여요</p>
+</div>
+
+<form id="signup-form" class="form" method="post">
   {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">가입하기</button>
+  {{ form.non_field_errors }}
+  <div class="field">
+    <label for="id_username">아이디</label>
+    <input type="text" id="id_username" name="username" value="{{ form.username.value|default:'' }}" maxlength="150" autocomplete="username" required>
+    {{ form.username.errors }}
+  </div>
+  <div class="field">
+    <label for="id_nickname">닉네임</label>
+    <input type="text" id="id_nickname" name="nickname" value="{{ form.nickname.value|default:'' }}" minlength="2" maxlength="12" placeholder="2~12자" required>
+    {{ form.nickname.errors }}
+  </div>
+  <div class="field">
+    <label for="id_password1">비밀번호</label>
+    <input type="password" id="id_password1" name="password1" autocomplete="new-password" placeholder="8자 이상 입력해 주세요" required>
+    {{ form.password1.errors }}
+  </div>
+  <div class="field">
+    <label for="id_password2">비밀번호 확인</label>
+    <input type="password" id="id_password2" name="password2" autocomplete="new-password" required>
+    {{ form.password2.errors }}
+  </div>
 </form>
-<p>이미 계정이 있나요? <a href="{% url 'accounts:login' %}">로그인</a></p>
+{% endblock %}
+
+{% block bottom %}
+<div class="bottom-bar stack">
+  <button class="btn btn-primary" form="signup-form">가입하고 내 트리 만들기</button>
+  <p class="small muted center">이미 계정이 있나요? <a class="link" href="{% url 'accounts:login' %}">로그인</a></p>
+</div>
 {% endblock %}

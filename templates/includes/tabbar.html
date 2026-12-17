@@ -1,0 +1,18 @@
+{# active_tab: config.context_processors.active_tab에서 전달 #}
+<nav class="tabbar">
+  <a href="{% url 'home' %}"{% if active_tab == 'tree' %} aria-current="page"{% endif %}>
+    {% include 'includes/icon.html' with name='tree' %}내 트리
+  </a>
+  <a href="{% url 'rollingpaper:search' %}"{% if active_tab == 'search' %} aria-current="page"{% endif %}>
+    {% include 'includes/icon.html' with name='users' %}친구 찾기
+  </a>
+  <a href="{% url 'books:list' %}"{% if active_tab == 'books' %} aria-current="page"{% endif %}>
+    {% include 'includes/icon.html' with name='book' %}책장
+  </a>
+  <a href="{% url 'shop:list' %}"{% if active_tab == 'shop' %} aria-current="page"{% endif %}>
+    {% include 'includes/icon.html' with name='bag' %}상점
+  </a>
+  <a href="{% url 'accounts:mypage' %}"{% if active_tab == 'my' %} aria-current="page"{% endif %}>
+    {% include 'includes/icon.html' with name='user' %}마이
+  </a>
+</nav>

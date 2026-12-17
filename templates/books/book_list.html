@@ -1,34 +1,60 @@
 {% extends 'base.html' %}
+{% load static %}
+
 {% block title %}책장 · BookTree{% endblock %}
-{% block content %}
-<h1>책장</h1>
+{% block css %}
+<link rel="stylesheet" href="{% static 'css/accounts.css' %}">
+<link rel="stylesheet" href="{% static 'css/books.css' %}">
+{% endblock %}
 
-<form method="get">
-  <input type="search" name="q" value="{{ q }}" placeholder="제목 또는 저자">
+{% block header %}
+<header class="page-header">
+  <h1>책장</h1>
+  <button type="button" class="icon-btn" data-toggle="book-search" aria-label="검색">{% include 'includes/icon.html' with name='search' %}</button>
+</header>
+<form id="book-search" class="search-field book-search" method="get"{% if not q %} hidden{% endif %}>
+  {% include 'includes/icon.html' with name='search' %}
   <input type="hidden" name="sort" value="{{ sort }}">
-  <button type="submit">검색</button>
+  <input type="search" name="q" value="{{ q }}" placeholder="제목 또는 저자" aria-label="도서 검색">
 </form>
+{% endblock %}
 
-<section>
-  <h2>많이 고른 책</h2>
-  <ol>
+{% block content %}
+{% if top5 and not q %}
+<section class="section">
+  <div>
+    <h2 class="title-m">사람들이 많이 고른 책</h2>
+    <p class="caption muted">친구에게 보낸 메시지에 가장 많이 담긴 책이에요</p>
+  </div>
+  <ol class="popular">
     {% for book in top5 %}
-    <li><a href="{% url 'books:detail' book.pk %}">{{ book.title }}</a> · {{ book.gift_count }}번 선물</li>
+    <li>
+      <a href="{% url 'books:detail' book.pk %}">
+        <span class="popular-cover"><span class="rank">{{ forloop.counter }}</span>{% include 'includes/cover.html' %}</span>
+        <strong>{{ book.title }}</strong>
+        <small>{{ book.gift_count }}번 선물됐어요</small>
+      </a>
+    </li>
     {% endfor %}
   </ol>
 </section>
+{% endif %}
 
-<nav>
-  <a href="?sort=popular&q={{ q|urlencode }}"{% if sort == 'popular' %} aria-current="page"{% endif %}>많이 고른 순</a>
-  <a href="?sort=rating&q={{ q|urlencode }}"{% if sort == 'rating' %} aria-current="page"{% endif %}>별점 높은 순</a>
-  <a href="?sort=new&q={{ q|urlencode }}"{% if sort == 'new' %} aria-current="page"{% endif %}>최신 등록순</a>
-</nav>
-
-<div class="book-grid">
-  {% for book in books %}
-    <a href="{% url 'books:detail' book.pk %}">{% include 'includes/book_card.html' %}</a>
-  {% empty %}
-    <p>검색 결과가 없어요.</p>
-  {% endfor %}
-</div>
+<section class="section">
+  <h2 class="title-m">전체 도서 <small class="small faint">{{ books|length }}권</small></h2>
+  <nav class="chips">
+    <a class="chip{% if sort == 'popular' %} is-active{% endif %}" href="?sort=popular&q={{ q|urlencode }}">많이 고른 순</a>
+    <a class="chip{% if sort == 'rating' %} is-active{% endif %}" href="?sort=rating&q={{ q|urlencode }}">별점 높은 순</a>
+    <a class="chip{% if sort == 'new' %} is-active{% endif %}" href="?sort=new&q={{ q|urlencode }}">최신순</a>
+  </nav>
+  <ul class="book-grid">
+    {% for book in books %}
+    <li>{% include 'includes/book_card.html' %}</li>
+    {% empty %}
+    <li class="empty">{% if q %}‘{{ q }}’에 맞는 책이 없어요{% else %}아직 등록된 책이 없어요{% endif %}</li>
+    {% endfor %}
+  </ul>
+</section>
 {% endblock %}
+
+{% block tabbar %}{% include 'includes/tabbar.html' %}{% endblock %}

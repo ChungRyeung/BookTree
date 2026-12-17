@@ -1,17 +1,42 @@
 {% extends 'base.html' %}
+{% load static %}
+
 {% block title %}내 트리 · BookTree{% endblock %}
-{% block content %}
-{% if attendance_notice %}<p class="attendance-notice">오늘 출석했어요! +{{ attendance_notice.points }}P · 연속 {{ attendance_notice.streak }}일</p>{% endif %}
-{% include 'includes/tree.html' with ornaments=page_obj %}
-<p>받은 오너먼트 {{ received_count }}개</p>
-{% if not received_count %}<p>아직 받은 오너먼트가 없어요. 친구에게 트리 주소를 알려 주세요.</p>{% endif %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/rollingpaper.css' %}">{% endblock %}
+{% block body_class %}night{% endblock %}
 
-{% include 'includes/pagination.html' %}
-
-<a href="{% url 'shop:decorate' %}">트리 꾸미기</a>
-
-<form method="post" action="{% url 'accounts:logout' %}">
-  {% csrf_token %}
-  <button type="submit">로그아웃</button>
-</form>
+{% block header %}
+<header class="page-header">
+  <a class="logo" href="{% url 'home' %}">BookTree</a>
+  <a class="points" href="{% url 'shop:list' %}">{{ user.points }}P</a>
+</header>
 {% endblock %}
+
+{% block content %}
+<section class="tree-page">
+  <h2 class="display">{{ tree_owner.nickname }}님의 트리</h2>
+  <p class="small muted">오너먼트 {{ received_count }}개가 걸렸어요</p>
+  {% if attendance_notice %}
+  <a class="pill" href="{% url 'attendance:calendar' %}">
+    {% include 'includes/icon.html' with name='flame' %}
+    오늘 출석했어요 +{{ attendance_notice.points }}P · {{ attendance_notice.streak }}일 연속
+  </a>
+  {% endif %}
+
+  {% include 'includes/tree.html' with ornaments=page_obj %}
+  {% include 'includes/pagination.html' %}
+
+  <p class="caption muted">
+    {% if received_count %}오너먼트를 누르면 메시지를 읽을 수 있어요{% else %}아직 받은 오너먼트가 없어요. 친구에게 내 아이디를 알려 주세요{% endif %}
+  </p>
+</section>
+{% endblock %}
+
+{% block bottom %}
+<div class="bottom-bar">
+  <a class="btn btn-secondary" href="{% url 'shop:decorate' %}">트리 꾸미기</a>
+  <a class="btn btn-accent" href="{% url 'rollingpaper:search' %}">친구 트리 찾기</a>
+</div>
+{% endblock %}
+
+{% block tabbar %}{% include 'includes/tabbar.html' %}{% endblock %}

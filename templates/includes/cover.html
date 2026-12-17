@@ -1,0 +1,5 @@
+{% if book.cover %}
+<img class="cover" src="{{ book.cover.url }}" alt="{{ book.title }} 표지">
+{% else %}
+<span class="cover cover-blank"><b>{{ book.title }}</b><small>{{ book.author }}</small></span>
+{% endif %}

@@ -1,0 +1,24 @@
+{# 메시지 본문 카드 (S09, S11 공용) #}
+<article class="letter">
+  <div class="letter-ornament">
+    <img src="{% include 'includes/item_src.html' with item=message.ornament %}" alt="{{ message.ornament.name }} 오너먼트">
+  </div>
+  <div class="center">
+    <p><strong>From. {{ message.sender.nickname }}</strong></p>
+    <p class="caption muted">To. {{ message.receiver.nickname }}</p>
+  </div>
+
+  <div class="letter-book">
+    {% include 'includes/cover.html' with book=message.book %}
+    <div>
+      <p class="eyebrow">함께 보낸 책</p>
+      <p class="title-m">{{ message.book.title }}</p>
+      <p class="caption muted">{{ message.book.author }} · {{ message.book.publisher }}</p>
+      <span class="tag">{{ message.get_kind_display }}</span>
+    </div>
+  </div>
+
+  {% if message.quote %}<blockquote>“{{ message.quote }}”</blockquote>{% endif %}
+  <p class="letter-body">{{ message.content|linebreaksbr }}</p>
+  <time datetime="{{ message.created_at|date:'Y-m-d' }}">{{ message.created_at|date:'Y. m. d' }}</time>
+</article>

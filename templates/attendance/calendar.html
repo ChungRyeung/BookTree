@@ -1,32 +1,54 @@
 {% extends 'base.html' %}
+{% load static %}
+
 {% block title %}출석 체크 · BookTree{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/attendance.css' %}">{% endblock %}
+{% block header %}{% include 'includes/topbar.html' with title='출석 체크' %}{% endblock %}
+
 {% block content %}
-<h1>출석 체크</h1>
-<p>연속 출석 {{ streak }}일 · {{ days_to_bonus }}일 더 오면 보너스</p>
+<section class="streak">
+  <h2>{% include 'includes/icon.html' with name='flame' %}{{ streak }}일 연속 출석 중</h2>
+  <p>{{ days_to_bonus }}일 더 출석하면 연속 출석 보너스를 받아요</p>
+  <ol>
+    {% for i in '1234567' %}<li{% if forloop.revcounter > days_to_bonus %} class="is-on"{% endif %}></li>{% endfor %}
+  </ol>
+</section>
 
-<nav>
-  <a href="?ym={{ prev_ym }}">이전 달</a>
-  {{ year }}년 {{ month }}월
-  <a href="?ym={{ next_ym }}">다음 달</a>
-</nav>
-
-<table>
-  <thead><tr><th>일</th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th><th>토</th></tr></thead>
-  <tbody>
-    {% for week in weeks %}
-    <tr>
-      {% for day in week %}
-      <td{% if not day.in_month %} class="other-month"{% endif %}>
-        {{ day.date.day }}{% if day.attended %} ✓{% endif %}{% if day.is_today %} (오늘){% endif %}{% if day.is_xmas %} 🎄{% endif %}
-      </td>
+<section class="card calendar">
+  <header>
+    <a class="icon-btn" href="?ym={{ prev_ym }}" aria-label="이전 달">{% include 'includes/icon.html' with name='back' %}</a>
+    <h2>{{ year }}년 {{ month }}월</h2>
+    <a class="icon-btn" href="?ym={{ next_ym }}" aria-label="다음 달">{% include 'includes/icon.html' with name='next' %}</a>
+  </header>
+  <table>
+    <thead>
+      <tr><th>일</th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th><th>토</th></tr>
+    </thead>
+    <tbody>
+      {% for week in weeks %}
+      <tr>
+        {% for day in week %}
+        <td>
+          <span class="day{% if not day.in_month %} is-other{% endif %}{% if day.attended %} is-attended{% endif %}{% if day.is_today %} is-today{% endif %}{% if day.is_xmas %} is-bonus{% endif %}">{{ day.date.day }}</span>
+        </td>
+        {% endfor %}
+      </tr>
       {% endfor %}
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+    </tbody>
+  </table>
+  <ul class="legend">
+    <li>출석</li>
+    <li>오늘</li>
+    <li>크리스마스 보너스</li>
+  </ul>
+</section>
 
-<h2>포인트 받는 법</h2>
-<ul>
-  {% for rule in rules %}<li>{{ rule.label }} +{{ rule.points }}P</li>{% endfor %}
-</ul>
+<section class="card rules">
+  <h2>포인트 받는 법</h2>
+  <dl>
+    {% for rule in rules %}
+    <div><dt>{{ rule.label }}</dt><dd>+{{ rule.points }}P</dd></div>
+    {% endfor %}
+  </dl>
+</section>
 {% endblock %}

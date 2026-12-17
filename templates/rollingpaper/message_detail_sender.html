@@ -1,14 +1,28 @@
 {% extends 'base.html' %}
-{% block title %}내가 쓴 메시지 · BookTree{% endblock %}
-{% block content %}
-<p>To. {{ message.receiver.nickname }}</p>
-{% if message.reply_to %}<p>{{ message.reply_to.created_at|date:"Y.m.d" }}에 받은 메시지에 보낸 답장</p>{% endif %}
-<p>{{ message.book.title }} / {{ message.book.author }}</p>
-{% if message.quote %}<blockquote>{{ message.quote }}</blockquote>{% endif %}
-<p>{{ message.content|linebreaksbr }}</p>
-<p>{{ message.ornament.name }} · {{ message.created_at|date:"Y.m.d H:i" }}</p>
+{% load static %}
 
-<a href="{% url 'rollingpaper:update' message.pk %}">수정</a>
-<a href="{% url 'rollingpaper:delete' message.pk %}">삭제</a>
-<a href="{% url 'rollingpaper:tree' message.receiver.username %}">트리로 돌아가기</a>
+{% block title %}내가 쓴 메시지 · BookTree{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/rollingpaper.css' %}">{% endblock %}
+{% block header %}{% include 'includes/topbar.html' with title='메시지' %}{% endblock %}
+
+{% block content %}
+{% if message.reply_to %}<p class="reply-note">{{ message.reply_to.created_at|date:'n월 j일' }}에 받은 메시지에 보낸 답장이에요</p>{% endif %}
+{% include 'includes/letter.html' %}
+
+<dialog id="delete-dialog" class="dialog">
+  <h2>오너먼트를 뗄까요?</h2>
+  <p>떼면 {{ message.receiver.nickname }}님 트리에서 메시지가 사라지고 되돌릴 수 없어요.</p>
+  <form method="post" action="{% url 'rollingpaper:delete' message.pk %}">
+    {% csrf_token %}
+    <button class="btn btn-secondary" formmethod="dialog" formnovalidate>취소</button>
+    <button class="btn btn-danger">떼기</button>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block bottom %}
+<div class="bottom-bar">
+  <a class="btn btn-secondary" href="{% url 'rollingpaper:update' message.pk %}">수정하기</a>
+  <button type="button" class="btn btn-danger" data-dialog="delete-dialog">삭제하기</button>
+</div>
 {% endblock %}

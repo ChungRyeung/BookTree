@@ -1,6 +1,10 @@
 {% extends 'base.html' %}
+
 {% block title %}권한 없음 · BookTree{% endblock %}
+
 {% block content %}
-<p>이 페이지를 볼 권한이 없어요.</p>
-<a href="{% url 'home' %}">홈으로</a>
+<div class="empty error-page">
+  <strong>이 페이지를 볼 권한이 없어요.</strong>
+  <a class="btn btn-primary" href="{% url 'home' %}">홈으로</a>
+</div>
 {% endblock %}

@@ -1,0 +1,17 @@
+<article class="card review{% if is_mine %} is-mine{% endif %}">
+  <header>
+    <span class="avatar">{{ review.user.nickname|first }}</span>
+    <div class="grow">
+      <strong>{{ review.user.nickname }}</strong>
+      <time datetime="{{ review.created_at|date:'Y-m-d' }}">{{ review.created_at|date:'m.d' }}</time>
+    </div>
+    <span class="stars" style="--rating: {{ review.rating }}" role="img" aria-label="별점 {{ review.rating }}점"></span>
+  </header>
+  <p>{{ review.content|linebreaksbr }}</p>
+  {% if is_mine %}
+  <div class="review-actions">
+    <a href="{% url 'books:review_update' review.pk %}">수정</a>
+    <button type="button" data-dialog="review-delete-dialog">삭제</button>
+  </div>
+  {% endif %}
+</article>

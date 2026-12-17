@@ -1,10 +1,26 @@
 {% extends 'base.html' %}
-{% block title %}{{ tree_owner.nickname }}의 트리 · BookTree{% endblock %}
+{% load static %}
+
+{% block title %}{{ tree_owner.nickname }}님의 트리 · BookTree{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/rollingpaper.css' %}">{% endblock %}
+{% block body_class %}night{% endblock %}
+{% block header %}{% include 'includes/topbar.html' %}{% endblock %}
+
 {% block content %}
-{% include 'includes/tree.html' with ornaments=page_obj %}
-<p>받은 오너먼트 {{ received_count }}개</p>
+<section class="tree-page">
+  <h2 class="display">{{ tree_owner.nickname }}님의 트리</h2>
+  <p class="small muted">오너먼트 {{ received_count }}개 · 친구들이 책과 함께 남긴 마음</p>
 
-{% include 'includes/pagination.html' %}
+  {% include 'includes/tree.html' with ornaments=page_obj %}
+  {% include 'includes/pagination.html' %}
 
-<a href="{% url 'rollingpaper:draw' tree_owner.username %}">책 뽑고 오너먼트 달기</a>
+  <p class="note">{% include 'includes/icon.html' with name='lock' %}메시지 내용은 트리 주인과 쓴 사람만 볼 수 있어요</p>
+</section>
+{% endblock %}
+
+{% block bottom %}
+<div class="bottom-bar stack">
+  <a class="btn btn-accent" href="{% url 'rollingpaper:draw' tree_owner.username %}">책 뽑고 오너먼트 달기</a>
+  <p class="caption muted center">랜덤으로 뽑힌 책 한 권이 메시지의 소재가 돼요</p>
+</div>
 {% endblock %}
