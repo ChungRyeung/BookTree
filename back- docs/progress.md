@@ -132,11 +132,14 @@ README의 "로컬 실행"에 정리했다. 화면 확인은 `python manage.py se
 
 `cr001-llm`이 머지되면 `pip install -r requirements.txt`를 한 번 더 해야 한다(`anthropic` 패키지 추가). AI 추천을 쓰려면 `.env`에 `LLM_BASE_URL`과 각자 받은 GMS 키를 넣는다. `.env.example`에 예시가 있다.
 
+표지를 채우려면 `python manage.py migrate` 후 `.env`에 `NL_API_KEY`(국립중앙도서관)를 넣고 `python manage.py fetch_covers --dry-run`으로 먼저 확인한 뒤 `fetch_covers`를 돌린다. Book에 `isbn`, `cover_url`이 추가됐다(database.md 3.2).
+
 ## 남은 일
 
 - `cr001-llm` PR 머지
 - 실제 책 발췌문 준비. 발췌문이 들어오면 `load_excerpts`로 넣고, 응답 시간과 추천 품질을 한 번 더 확인한다.
 - CR-001.md 4장의 가정 7가지는 아직 팀원 확인을 못 받았다. 특히 실패한 요청도 하루 20회에 넣을지.
+- 국립중앙도서관 인증키(발급 중)를 받으면 `fetch_covers --dry-run`으로 실제 응답 확인하기. 요청 파라미터와 응답 필드(EA_ISBN, TITLE_URL)는 안내 문서를 보고 짰고, 실제 키로는 아직 확인 못 했다. 알라딘 Open API는 신규 지원이 끊겨 쓰지 않는다.
 - 끝난 이슈 닫기.
 - 원격에 머지 끝난 브랜치가 남아 있어서 정리해야 한다.
 
