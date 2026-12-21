@@ -1,0 +1,206 @@
+"""BookTree 1분 시연 자동 녹화 (사용자 이야기 편). 사용: python record.py <출력 폴더>
+요정(demo_elf)이 루돌프에게 책 한 권과 마음을 보내고, 루돌프(demo_rudolph)가 받아 읽는다.
+장면별 자막 시각은 captions.json으로 남긴다 (영상 시작 기준 초). 기능 위주 1판은 record_v1.py.
+"""
+import json
+import sys
+import time
+
+from playwright.sync_api import sync_playwright
+
+OUT = sys.argv[1]
+B = 'http://127.0.0.1:8000'
+PW = 'booktree-demo-1'  # seed_demo.py의 DEMO_PASSWORD
+SENDER, FRIEND, FRIEND_NICK = 'demo_elf', 'demo_rudolph', '루돌프'
+
+CURSOR_JS = """
+(() => {
+  const add = () => {
+    if (document.getElementById('__cur')) return;
+    const c = document.createElement('div'); c.id = '__cur';
+    c.style.cssText = 'position:fixed;z-index:2147483647;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid rgba(230,160,40,.95);pointer-events:none;left:-50px;top:-50px;transition:transform .12s';
+    document.body.appendChild(c);
+    const last = JSON.parse(sessionStorage.getItem('__cur') || 'null');
+    if (last) { c.style.left = last[0] + 'px'; c.style.top = last[1] + 'px'; }
+    addEventListener('mousemove', e => { c.style.left = e.clientX + 'px'; c.style.top = e.clientY + 'px'; sessionStorage.setItem('__cur', JSON.stringify([e.clientX, e.clientY])); }, true);
+    addEventListener('mousedown', e => {
+      c.style.transform = 'scale(.7)';
+      const r = document.createElement('div');
+      r.style.cssText = `position:fixed;z-index:2147483646;left:${e.clientX}px;top:${e.clientY}px;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:3px solid rgba(230,160,40,.9);pointer-events:none;transition:all .45s ease-out`;
+      document.body.appendChild(r);
+      requestAnimationFrame(() => { r.style.transform = 'scale(3.2)'; r.style.opacity = '0'; });
+      setTimeout(() => r.remove(), 500);
+    }, true);
+    addEventListener('mouseup', () => { c.style.transform = ''; }, true);
+  };
+  if (document.body) add(); else addEventListener('DOMContentLoaded', add);
+})();
+"""
+
+caps = []
+
+
+def main():
+    with sync_playwright() as p:
+        br = p.chromium.launch(channel='msedge')
+
+        def new_ctx():
+            c = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR')
+            c.add_init_script(CURSOR_JS)
+            page = c.new_page()
+            page.set_default_timeout(10000)
+            return c, page
+
+        def logged_in(username):
+            # 로그인은 녹화 전에 끝내고, 첫 화면의 출석 알림도 미리 지나가게 한다.
+            c, page = new_ctx()
+            page.goto(B + '/')
+            page.locator('a.btn-accent:has-text("로그인")').first.click()
+            page.fill('#id_username', username)
+            page.fill('#id_password', PW)
+            page.click('button[form=login-form]')
+            page.wait_for_load_state()
+            page.goto(B + '/')
+            return c, page
+
+        ctx2, pg2 = logged_in(FRIEND)
+        ctx, pg1 = logged_in(SENDER)
+        frames = []
+        state = {'pg': pg1, 'cdp': None}
+
+        def record(page):
+            if state['cdp']:
+                state['cdp'].send('Page.stopScreencast')
+            page.bring_to_front()
+            cdp = page.context.new_cdp_session(page)
+
+            def on_frame(ev):
+                frames.append((ev['metadata']['timestamp'], ev['data']))
+                try:
+                    cdp.send('Page.screencastFrameAck', {'sessionId': ev['sessionId']})
+                except Exception:
+                    pass
+
+            cdp.on('Page.screencastFrame', on_frame)
+            cdp.send('Page.startScreencast', {'format': 'jpeg', 'quality': 92, 'maxWidth': 780, 'maxHeight': 1688})
+            state.update(pg=page, cdp=cdp)
+
+        pg1.goto(B + '/trees/' + FRIEND + '/')
+        record(pg1)
+        pg1.wait_for_timeout(300)
+        t0 = time.time()
+
+        def cap(title, sub='', who=''):
+            caps.append({'t': round(time.time() - t0, 2), 'title': title, 'sub': sub, 'who': who})
+
+        def wait(ms):
+            state['pg'].wait_for_timeout(ms)
+
+        def click(target, pause=350):
+            pg = state['pg']
+            loc = pg.locator(target).first if isinstance(target, str) else target
+            loc.scroll_into_view_if_needed()
+            box = loc.bounding_box()
+            pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2, steps=14)
+            wait(pause)
+            loc.click()
+
+        def hover(target, ms):
+            pg = state['pg']
+            loc = pg.locator(target).first
+            loc.scroll_into_view_if_needed()
+            box = loc.bounding_box()
+            pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2, steps=18)
+            wait(ms)
+
+        def smooth_scroll(y, ms=900):
+            state['pg'].evaluate(f"window.scrollTo({{top:{y},behavior:'smooth'}})")
+            wait(ms)
+
+        def scroll_to(sel, ms=900):
+            state['pg'].evaluate(f"document.querySelector({sel!r}).scrollIntoView({{behavior:'smooth',block:'center'}})")
+            wait(ms)
+
+        # 1. 친구 트리에서 시작 (로그인·검색은 녹화 전에 끝냈다)
+        wait(200)
+        cap('올해 고마웠던 친구에게', f'말로 하긴 쑥스러운 마음,\n{FRIEND_NICK}의 트리에 책 한 권으로 걸어 볼까요?', '요정의 화면')
+        wait(3800)
+        click('a.btn-accent:has-text("책 뽑고")')
+        pg1.wait_for_load_state()
+
+        # 3. 책 뽑기
+        cap('어떤 책이 나올까요?', '무작위로 뽑힌 한 권이\n오늘 친구에게 건넬 선물이 돼요', '요정의 화면')
+        wait(3600)
+        click('a.btn-primary:has-text("이 책으로 쓰기")')
+        pg1.wait_for_load_state()
+
+        # 4. AI 문장 추천
+        cap('무슨 말을 써야 할지 막막하다면', 'AI가 이 책에서 친구에게 건넬\n문장을 골라 이유와 함께 보여 줘요', '요정의 화면')
+        wait(600)
+        click('.chips label.chip')
+        click('[data-recommend]')
+        pg1.wait_for_selector('#ai-quotes li button.ai-quote', timeout=15000)
+        scroll_to('#ai-quotes', 900)
+        wait(4600)
+        click('#ai-quotes li button.ai-quote')
+        wait(900)
+
+        # 5. 한마디 더해 걸기
+        cap('내 한마디를 더하면 끝', '고른 문장 아래에 마음을 적고\n오너먼트 모양을 골라 트리에 걸어요', '요정의 화면')
+        click('#id_content', 150)
+        pg1.keyboard.type('올해 힘들 때마다 옆에 있어 줘서 고마웠어. 메리 크리스마스!', delay=32)
+        wait(300)
+        click(pg1.locator('.ornament-option:not(.more)').nth(1))
+        wait(500)
+        click('button[form=message-form]')
+        pg1.wait_for_load_state()
+        cap('트리에 마음이 걸렸어요', f'{FRIEND_NICK}의 트리에\n내 오너먼트가 반짝여요', '요정의 화면')
+        wait(3200)
+
+        # 6. 받는 친구의 화면
+        record(pg2)
+        pg2.reload()
+        pg2.wait_for_load_state()
+        cap(f'그리고 {FRIEND_NICK}는', '내 트리에 새로 걸린 오너먼트를\n눌러 열어 봐요', f'{FRIEND_NICK}의 화면')
+        wait(2200)
+        click(pg2.locator('a.ornament[href]').last)
+        pg2.wait_for_load_state()
+        cap('책 한 권, 문장 하나, 마음 한 줄', '친구가 고른 책과 문장,\n내게 쓴 메시지를 함께 받아요', f'{FRIEND_NICK}의 화면')
+        wait(2400)
+        scroll_to('.letter blockquote', 1200)
+        wait(3600)
+        scroll_to('.letter-body', 900)
+        wait(1200)
+
+        # 7. 답장
+        cap('이번엔 내가 답장할 차례', '답장 오너먼트로\n서로의 트리를 채워 가요', f'{FRIEND_NICK}의 화면')
+        hover('.bottom-bar a.btn-primary', 3000)
+        pg2.goto(B + '/')
+        pg2.wait_for_load_state()
+        cap('BookTree', '책 한 권으로 전하는\n크리스마스 마음', '')
+        wait(3200)
+
+        dur = round(time.time() - t0, 2)
+        state['cdp'].send('Page.stopScreencast')
+        ctx.close()
+        ctx2.close()
+        br.close()
+        import base64, os
+        os.makedirs(OUT + '/frames', exist_ok=True)
+        lines = []
+        kept = sorted((ts - t0, d) for ts, d in frames if ts - t0 >= 0)
+        for i, (t, d) in enumerate(kept):
+            name = f'frames/{i:05d}.jpg'
+            with open(f'{OUT}/{name}', 'wb') as f:
+                f.write(base64.b64decode(d))
+            nxt = kept[i + 1][0] if i + 1 < len(kept) else dur
+            lines.append(f"file '{name}'\nduration {max(nxt - t, 0.001):.3f}")
+        lines.append(f"file '{name}'")
+        with open(OUT + '/frames.txt', 'w') as f:
+            f.write('\n'.join(lines))
+        with open(OUT + '/captions.json', 'w', encoding='utf-8') as f:
+            json.dump({'duration': dur, 'first_frame': kept[0][0], 'captions': caps}, f, ensure_ascii=False, indent=1)
+        print('duration', dur, 'frames', len(kept), 'first', round(kept[0][0], 2))
+
+
+main()
