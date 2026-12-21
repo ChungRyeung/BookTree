@@ -221,6 +221,7 @@ class QuoteRecommendTests(TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertEqual([q['text'] for q in res.json()['quotes']], ['첫 번째 발췌문이다.', '두 번째 발췌문이다.'])
         self.assertEqual(res.json()['remaining'], 19)
+        self.assertEqual(res.json()['source'], 'book')
         log = QuoteLog.objects.get()
         self.assertEqual((log.status, log.result_count), ('OK', 2))
 
@@ -261,13 +262,38 @@ class QuoteRecommendTests(TestCase):
         self.assertEqual(res.status_code, 502)
         self.assertEqual(QuoteLog.objects.filter(status='BAD_RESPONSE').count(), 1)
 
-    def test_no_excerpt_does_not_use_quota(self):
-        book = Book.objects.create(title='빈 책', author='누군가', publisher='어딘가')
-        with patch('books.quotes.call_llm') as mock:
+    def post_no_excerpt(self, reply, description='겨울밤 친구를 그리워하는 이야기'):
+        """발췌문이 없는 책: AI가 책 정보로 새 문장을 쓴다."""
+        book = Book.objects.create(title='빈 책', author='누군가', publisher='어딘가', description=description)
+        with patch('books.quotes.call_llm', return_value=reply) as mock:
             res = self.client.post(reverse('books:quotes', args=[book.pk]))
-        self.assertEqual((res.status_code, res.json()['error']['code']), (422, 'NO_EXCERPT'))
-        mock.assert_not_called()
-        self.assertEqual(self.usage(), 0)
+        self.mock = mock
+        return res
+
+    def test_no_excerpt_generates_new_quotes(self):
+        res = self.post_no_excerpt(llm_reply('멀리 있어도 마음은 닿는다.', '눈 오는 밤엔 네가 생각나.'))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()['source'], 'ai')
+        # 원문 대조 없이 그대로 통과한다
+        self.assertEqual([q['text'] for q in res.json()['quotes']],
+                         ['멀리 있어도 마음은 닿는다.', '눈 오는 밤엔 네가 생각나.'])
+        self.assertEqual(self.usage(), 1)
+        system, prompt = self.mock.call_args.args
+        self.assertIs(system, quotes.GENERATE_PROMPT)
+        self.assertIn('빈 책 / 누군가', prompt)
+        self.assertIn('소개: 겨울밤 친구를 그리워하는 이야기', prompt)
+        self.assertNotIn('발췌문', prompt)
+
+    def test_generated_quotes_are_cleaned(self):
+        res = self.post_no_excerpt(llm_reply('가' * 151, '같은 문장', '같은 문장', '둘', '셋', '넷'))
+        self.assertEqual([q['text'] for q in res.json()['quotes']], ['같은 문장', '둘', '셋'])
+
+    def test_generate_prompt_trims_or_skips_description(self):
+        self.post_no_excerpt(llm_reply('문장'), description='나' * 500)
+        self.assertIn('소개: ' + '나' * quotes.MAX_DESCRIPTION,self.mock.call_args.args[1])
+        self.assertNotIn('나' * (quotes.MAX_DESCRIPTION + 1), self.mock.call_args.args[1])
+        self.post_no_excerpt(llm_reply('문장'), description='')
+        self.assertNotIn('소개', self.mock.call_args.args[1])
 
     def test_daily_limit(self):
         for _ in range(20):

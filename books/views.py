@@ -146,10 +146,7 @@ def quote_recommend(request, pk):
     if book is None:
         return quote_error(404, 'BOOK_NOT_FOUND', '책을 찾을 수 없어요')
 
-    excerpts = list(book.excerpts.all())
-    if not excerpts:  # LLM을 안 부르니 횟수도 안 깎는다.
-        return quote_error(422, 'NO_EXCERPT', '이 책은 아직 추천할 문장이 없어요',
-                           quotes.remaining_quota(user))
+    excerpts = list(book.excerpts.all())  # 비어 있으면 AI가 책 정보로 새 문장을 쓴다.
     if not quotes.is_configured():  # 설정이 없을 때도 횟수는 그대로 둔다.
         return quote_error(502, 'LLM_ERROR', '지금은 추천을 쓸 수 없어요',
                            quotes.remaining_quota(user))
@@ -159,9 +156,9 @@ def quote_recommend(request, pk):
         return quote_error(429, 'DAILY_LIMIT', '오늘은 추천을 다 썼어요. 내일 다시 써 주세요', 0)
 
     started = time.monotonic()
-    status, result = QuoteLog.Status.OK, []
+    status, result, source = QuoteLog.Status.OK, [], None
     try:
-        result = quotes.recommend(book, excerpts)
+        result, source = quotes.recommend(book, excerpts)
     except quotes.LLMTimeout:
         status = QuoteLog.Status.TIMEOUT
     except quotes.BadResponse:
@@ -178,4 +175,4 @@ def quote_recommend(request, pk):
         return quote_error(504, 'TIMEOUT', '추천이 너무 오래 걸려요. 잠시 후 다시 시도해 주세요', remaining)
     if status != QuoteLog.Status.OK:
         return quote_error(502, 'LLM_ERROR', '추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요', remaining)
-    return JsonResponse({'quotes': result, 'remaining': remaining})
+    return JsonResponse({'quotes': result, 'source': source, 'remaining': remaining})

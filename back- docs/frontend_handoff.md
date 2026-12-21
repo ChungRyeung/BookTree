@@ -82,9 +82,9 @@ GMS 연동까지 끝나서 실제 추천이 온다. 응답은 보통 3~5초 걸�
 
 - S08에서 `fetch`로 `POST /books/<book_id>/quotes/`를 부른다. URL은 `{% url 'books:quotes' book.pk %}`.
 - 헤더 `X-CSRFToken`에 CSRF 토큰을 넣는다. 본문은 없다.
-- 성공: `{"quotes": [{"text": "...", "reason": "..."}], "remaining": 17}`. quotes는 0~3개.
+- 성공: `{"quotes": [{"text": "...", "reason": "..."}], "source": "book", "remaining": 17}`. quotes는 0~3개. `source`가 `ai`면 책 속 원문이 아니라 AI가 새로 쓴 문장이니 화면에 그렇게 알려 준다.
 - 실패: `{"error": {"code": "...", "message": "..."}}`. `message`는 화면에 그대로 띄워도 되는 문구다.
-- 코드: `NO_EXCERPT`(422), `DAILY_LIMIT`(429), `LLM_ERROR`(502), `TIMEOUT`(504), `LOGIN_REQUIRED`(401). 403, 405는 JSON이 아니라 Django 기본 응답이니 상태 코드만 보면 된다.
+- 코드: `DAILY_LIMIT`(429), `LLM_ERROR`(502), `TIMEOUT`(504), `LOGIN_REQUIRED`(401). 403, 405는 JSON이 아니라 Django 기본 응답이니 상태 코드만 보면 된다.
 - 응답이 최대 10초 걸릴 수 있다. 기다리는 동안 버튼을 막아서 두 번 눌리지 않게 해 줘.
 - 어떤 오류가 나도 메시지 폼은 그대로 쓸 수 있어야 한다.
 
