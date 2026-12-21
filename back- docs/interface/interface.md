@@ -229,10 +229,10 @@ templates/
 
 처리 순서
 1. 로그인 확인. 안 했으면 401 JSON. `LoginRequiredMiddleware`는 로그인 화면으로 redirect 해서 JS가 HTML을 받게 되니까, 이 뷰만 `@login_not_required`를 붙이고 안에서 직접 확인한다.
-2. 책이 없으면 404, 발췌문이 없으면 422. `.env`에 LLM 설정이 없으면 502. 여기까지는 횟수를 안 깎는다.
+2. 책이 없으면 404. `.env`에 LLM 설정이 없으면 502. 여기까지는 횟수를 안 깎는다.
 3. 하루 횟수를 1 올린다. 이미 20회면 429 (database.md 4.4).
-4. LLM 호출, 10초 timeout.
-5. 받은 문장을 검증한다 (database.md 4.5).
+4. LLM 호출, 10초 timeout. 발췌문이 있으면 그 안에서 고르고, 없으면 책 제목, 저자, 소개(앞 300자)만 보고 새 문장을 쓴다. 새 문장은 저장하지 않는다.
+5. 받은 문장을 검증한다. 발췌문에서 골랐으면 원문 대조까지 한다 (database.md 4.5). 새로 쓴 문장은 길이와 중복만 본다.
 6. QuoteLog를 남기고 응답한다.
 
 성공 (200)
@@ -242,11 +242,13 @@ templates/
   "quotes": [
     {"text": "발췌문에 있는 문장", "reason": "추천 이유"}
   ],
+  "source": "book",
   "remaining": 17
 }
 ```
 
 - `quotes`는 0~3개. 검증을 통과한 게 없으면 빈 목록이다.
+- `source`는 `book`(발췌문에서 고른 원문) 또는 `ai`(발췌문이 없어 AI가 새로 쓴 문장).
 - `remaining`은 오늘 남은 횟수.
 
 실패
@@ -261,7 +263,6 @@ templates/
 | 403 | (Django 기본) | CSRF 토큰 없음 |
 | 404 | `BOOK_NOT_FOUND` | 없는 책 |
 | 405 | (Django 기본) | POST가 아님 |
-| 422 | `NO_EXCERPT` | 발췌문이 없는 책 |
 | 429 | `DAILY_LIMIT` | 오늘 20회 다 씀 |
 | 502 | `LLM_ERROR` | LLM 호출 실패, 응답 JSON이 깨짐 |
 | 504 | `TIMEOUT` | 10초 넘음 |
@@ -272,7 +273,7 @@ templates/
 
 설정 (`.env`)
 - `LLM_BASE_URL`, `LLM_API_KEY`: GMS 주소와 키. 주소는 `https://gms.ssafy.io/gmsapi/api.anthropic.com`. GMS는 키를 `x-api-key` 헤더로만 받는다
-- `QUOTE_MODEL`: 기본 `claude-sonnet-5-5` (llm_choice.md)
+- `QUOTE_MODEL`: 기본 `claude-haiku-5-5` (llm_choice.md 6장)
 - 키는 서버에서만 쓰고 템플릿이나 JS에 절대 넘기지 않는다.
 
 ## 4. 폼

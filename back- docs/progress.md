@@ -73,10 +73,13 @@ BE-14 답장 오너먼트 (#45)
 받은 메시지(S11)에서 보낸 사람 트리로 책 뽑기부터 다시 시작한다. `?reply_to=`를 끝까지 달고 가고, 내가 받은 메시지이고 그 사람 트리일 때만 답장으로 연결한다.
 
 CR-001-3 GMS로 LLM 연동 (`cr001-llm`, PR 대기)
-GMS는 회사별 원래 API를 그대로 중계하는 방식이라 Anthropic 공식 SDK에 주소만 GMS로 바꿔서 붙였다. GMS가 키를 `x-api-key` 헤더로만 받아서 SDK가 보내는 `Authorization` 헤더는 뺐다. 응답은 JSON 스키마를 지정해서 받고, thinking은 끄고 effort는 low로 했다. 기본 모델은 Claude Sonnet 5.5.
+GMS는 회사별 원래 API를 그대로 중계하는 방식이라 Anthropic 공식 SDK에 주소만 GMS로 바꿔서 붙였다. GMS가 키를 `x-api-key` 헤더로만 받아서 SDK가 보내는 `Authorization` 헤더는 뺐다. 응답은 JSON 스키마를 지정해서 받고, thinking은 끄고 effort는 low로 했다. 기본 모델은 Claude Sonnet 5.5였다가 12-21에 Haiku 5.5로 바꿨다.
 
 LLM 6종 비교 (`cr001-llm`)
 Claude Sonnet 5.5·Haiku 5.5, GPT-5.4 mini·nano, Gemini 3.5 Flash·Flash-Lite를 같은 발췌문으로 돌렸다. 모두 1~4초 안에 왔고 지어낸 문장은 없었다. 추천 이유가 가장 자연스러운 쪽이 Claude여서 Sonnet 5.5로 정했다. 자세한 건 `back- docs/llm/llm_choice.md` 5장.
+
+LLM 6종 재측정 (12-21)
+같은 방식으로 48번 다시 불렀다. 전부 5.2초 안에 왔고 지어낸 문장, JSON 오류는 없었다. 순위는 12-11과 같지만, Sonnet보다 1.5초쯤 빠르고 비용이 1/20인 Haiku 5.5를 기본으로 바꿨다. 비교 스크립트는 `back- docs/llm/compare_llm.py`. 자세한 건 `llm_choice.md` 6장.
 
 각 단계에서 왜 그렇게 했는지는 `back- docs/impl/` 아래 노트에 적어 뒀다.
 

@@ -2,6 +2,7 @@
 
 뷰(books.views.quote_recommend)는 이 모듈만 부른다.
 LLM은 SSAFY GMS를 거쳐 Anthropic Messages API로 부른다 (call_llm). 모델은 .env의 QUOTE_MODEL.
+발췌문이 있으면 그 안에서 고르고, 없으면 책 정보만 보고 새 문장을 쓴다 (DB에 저장하지 않는다).
 """
 import json
 import re
@@ -69,6 +70,27 @@ def build_prompt(book, excerpts):
     lines = [f'책: {book.title} / {book.author}', '', '발췌문:']
     for e in excerpts:
         lines.append(f'[{e.order}] {e.content}')
+    return '\n'.join(lines)
+
+
+# 발췌문이 없는 책: 책 속 문장을 옮기지 않고, 책의 주제와 분위기를 담은 새 문장을 쓴다.
+# 원문과 대조할 수 없으니 기억에 의존해 인용하게 하지 않는다 (지어낸 인용, 저작권 문제).
+GENERATE_PROMPT = """너는 크리스마스 롤링페이퍼 서비스에서 친구에게 보낼 메시지에 넣을 짧은 문장을 써 주는 역할이다.
+주어진 책 제목, 저자, 소개를 보고 그 책의 주제나 분위기를 담은 문장을 새로 쓴다.
+책 속 문장을 옮기거나 흉내 내지 않는다. 한 문장은 150자를 넘지 않는다.
+추천 이유는 한국어로 한 문장, 친구에게 건네기 좋은 이유를 쓴다.
+응답은 아래 JSON 하나만 쓴다. 다른 말은 붙이지 않는다.
+{"quotes": [{"text": "새로 쓴 문장", "reason": "추천 이유"}]}
+문장은 최대 3개다."""
+
+MAX_DESCRIPTION = 300  # 입력 토큰을 줄이려고 소개는 앞부분만 넘긴다.
+
+
+def build_generate_prompt(book):
+    lines = [f'책: {book.title} / {book.author}']
+    description = normalize(book.description)[:MAX_DESCRIPTION]
+    if description:
+        lines.append(f'소개: {description}')
     return '\n'.join(lines)
 
 
@@ -185,21 +207,18 @@ def parse_response(raw):
     return quotes
 
 
-def verify_quotes(candidates, excerpts):
-    """발췌문에 그대로 있는 문장만 남긴다 (database.md 4.5)."""
-    sources = [normalize(e.content) for e in excerpts]
+def clean_quotes(candidates, accept=lambda text: True):
+    """정리하고 빈 문장, 150자 넘는 문장, 중복을 버린 뒤 최대 3개를 남긴다."""
     result, seen = [], set()
     for item in candidates:
         if not isinstance(item, dict):
             continue
         text = normalize(item.get('text'))
         reason = normalize(item.get('reason'))
-        if not text or len(text) > MAX_QUOTE_LENGTH:
+        if not text or len(text) > MAX_QUOTE_LENGTH or text in seen:
             continue
-        if text in seen:
+        if not accept(text):
             continue
-        if not any(text in source for source in sources):
-            continue  # 지어낸 문장, 고쳐 쓴 문장은 버린다
         seen.add(text)
         result.append({'text': text, 'reason': reason})
         if len(result) == MAX_QUOTES:
@@ -207,8 +226,21 @@ def verify_quotes(candidates, excerpts):
     return result
 
 
+def verify_quotes(candidates, excerpts):
+    """발췌문에 그대로 있는 문장만 남긴다 (database.md 4.5)."""
+    sources = [normalize(e.content) for e in excerpts]
+    # 지어낸 문장, 고쳐 쓴 문장은 버린다
+    return clean_quotes(candidates, lambda text: any(text in source for source in sources))
+
+
 def recommend(book, excerpts):
-    """LLM에 묻고 검증까지 끝낸 추천 목록을 돌려준다. 실패하면 위 예외 중 하나."""
-    raw = call_llm(SYSTEM_PROMPT, build_prompt(book, excerpts),
-                   model=settings.QUOTE_MODEL, timeout=settings.QUOTE_TIMEOUT)
-    return verify_quotes(parse_response(raw), excerpts)
+    """LLM에 묻고 검증까지 끝낸 (추천 목록, 출처)를 돌려준다. 실패하면 위 예외 중 하나.
+
+    출처는 발췌문에서 고르면 'book', 발췌문이 없어 AI가 새로 쓰면 'ai'다.
+    """
+    options = {'model': settings.QUOTE_MODEL, 'timeout': settings.QUOTE_TIMEOUT}
+    if excerpts:
+        raw = call_llm(SYSTEM_PROMPT, build_prompt(book, excerpts), **options)
+        return verify_quotes(parse_response(raw), excerpts), 'book'
+    raw = call_llm(GENERATE_PROMPT, build_generate_prompt(book), **options)
+    return clean_quotes(parse_response(raw)), 'ai'
