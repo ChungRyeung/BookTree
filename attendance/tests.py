@@ -120,6 +120,13 @@ class AttendanceMiddlewareTests(TestCase):
         res = self.client.get(reverse('home'))
         self.assertIsNone(res.context['attendance_notice'])
 
+    def test_first_page_shows_points_after_check_in(self):
+        """출석한 그 화면에서도 오른 포인트가 보인다."""
+        self.client.force_login(self.user)
+        res = self.client.get(reverse('home'))
+        self.assertEqual(res.context['user'].points, 3)
+        self.assertContains(res, '<a class="points" href="/shop/">3P</a>', html=True)
+
 
 class AttendanceCalendarTests(TestCase):
     """S16 출석 체크 (FR-08, FR-09, interface.md 3.4)"""

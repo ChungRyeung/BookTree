@@ -25,4 +25,6 @@ class AttendanceMiddleware:
                 request.session[SESSION_CHECKED] = today
                 if notice:
                     request.session[SESSION_NOTICE] = notice
+                    # check_in은 DB에서만 포인트를 올린다. 이번 화면에도 오른 포인트가 보이게 다시 읽는다.
+                    user.refresh_from_db(fields=['points'])
         return self.get_response(request)
