@@ -16,7 +16,7 @@ from accounts.models import User
 from rollingpaper.models import Message
 from shop.models import Item
 
-from . import quotes
+from . import covers, quotes
 from .models import Book, Excerpt, QuoteLog, QuoteUsage, Review
 
 
@@ -487,3 +487,127 @@ class CallLLMTests(TestCase):
                 get_client.return_value.messages.create.side_effect = error
                 with self.assertRaises(expected):
                     quotes.call_llm('s', 'p', model='claude-haiku-5-5', timeout=10)
+
+
+@override_settings(NL_API_KEY='nl-key')
+class FetchCoversTests(TestCase):
+    """fetch_covers 명령과 표지 표시. 국립중앙도서관 API는 covers.get_json을 바꿔 끼워 흉내 낸다."""
+
+    def setUp(self):
+        self.book = Book.objects.create(title='어린 왕자', author='앙투안 드 생텍쥐페리', publisher='열린책들')
+
+    @staticmethod
+    def nl_doc(title='어린 왕자', author='지은이: 앙투안 드 생텍쥐페리 ; 옮긴이: 황현산', publisher='열린책들',
+               isbn='9788932917245', cover='https://nl.example/cover.jpg'):
+        return {'TITLE': title, 'AUTHOR': author, 'PUBLISHER': publisher, 'EA_ISBN': isbn, 'TITLE_URL': cover}
+
+    def run_cmd(self, responses, *args):
+        """responses: 호출 순서대로 돌려줄 JSON(또는 예외). 실제 요청 (url, params) 목록도 돌려준다."""
+        calls = []
+        replies = iter(responses)
+
+        def fake_get_json(url, params):
+            calls.append((url, params))
+            reply = next(replies)
+            if isinstance(reply, Exception):
+                raise reply
+            return reply
+
+        out = StringIO()
+        with patch('books.covers.get_json', side_effect=fake_get_json), \
+                patch('books.management.commands.fetch_covers.PAUSE', 0):
+            call_command('fetch_covers', *args, stdout=out)
+        self.book.refresh_from_db()
+        return calls, out.getvalue()
+
+    def test_title_search_saves_isbn_and_cover(self):
+        """ISBN이 없으면 제목으로 찾고, 제목·저자가 맞는 결과의 ISBN과 표지를 저장한다."""
+        calls, _ = self.run_cmd([{'docs': [self.nl_doc()]}])
+        self.assertEqual(self.book.isbn, '9788932917245')
+        self.assertEqual(self.book.cover_url, 'https://nl.example/cover.jpg')
+        self.assertEqual(calls[0][1]['title'], '어린 왕자')
+
+    def test_prefers_same_publisher(self):
+        other = self.nl_doc(publisher='다른출판사', isbn='9780000000001', cover='https://nl.example/other.jpg')
+        self.run_cmd([{'docs': [other, self.nl_doc()]}])
+        self.assertEqual(self.book.isbn, '9788932917245')
+
+    def test_no_matching_title_or_author_is_skipped(self):
+        """비슷한 책만 나오면 추측하지 않고 건너뛴다."""
+        docs = [self.nl_doc(title='작은 왕자의 철학'),
+                self.nl_doc(author='지은이: 다른 사람')]
+        _, out = self.run_cmd([{'docs': docs}])
+        self.assertEqual((self.book.isbn, self.book.cover_url), ('', ''))
+        self.assertIn('건너뛰었어요', out)
+
+    def test_result_without_cover_still_saves_isbn(self):
+        """표지가 없는 결과라도 ISBN은 저장해 두고, 표지 주소는 비워 둔다."""
+        _, out = self.run_cmd([{'docs': [self.nl_doc(cover='')]}])
+        self.assertEqual((self.book.isbn, self.book.cover_url), ('9788932917245', ''))
+        self.assertIn('표지 없음', out)
+
+    def test_existing_isbn_uses_isbn_lookup(self):
+        self.book.isbn = '9788932917245'
+        self.book.save()
+        calls, _ = self.run_cmd([{'docs': [self.nl_doc(title='어린왕자 (양장)')]}])
+        self.assertEqual(calls[0][1]['isbn'], '9788932917245')
+        self.assertNotIn('title', calls[0][1])
+        self.assertEqual(self.book.cover_url, 'https://nl.example/cover.jpg')
+
+    def test_dry_run_saves_nothing(self):
+        self.run_cmd([{'docs': [self.nl_doc()]}], '--dry-run')
+        self.assertEqual((self.book.isbn, self.book.cover_url), ('', ''))
+
+    def test_skips_books_with_cover_url_unless_force(self):
+        self.book.cover_url = 'https://old.example/c.jpg'
+        self.book.save()
+        calls, _ = self.run_cmd([])
+        self.assertEqual(calls, [])
+        self.run_cmd([{'docs': [self.nl_doc()]}], '--force')
+        self.assertEqual(self.book.cover_url, 'https://nl.example/cover.jpg')
+
+    def test_api_error_on_one_book_does_not_stop_others(self):
+        Book.objects.create(title='데미안', author='헤르만 헤세', publisher='민음사')
+        demian = self.nl_doc(title='데미안', author='헤르만 헤세 지음', publisher='민음사',
+                             isbn='9788937460449', cover='https://nl.example/demian.jpg')
+        # 어린 왕자: 요청 실패 → 건너뜀. 데미안: 정상으로 찾음.
+        _, out = self.run_cmd([covers.CoverApiError('시간 초과'), {'docs': [demian]}])
+        self.assertIn('시간 초과', out)
+        self.assertEqual(Book.objects.get(title='데미안').cover_url, 'https://nl.example/demian.jpg')
+
+    def test_isbn_already_used_by_other_book_is_not_saved(self):
+        Book.objects.create(title='어린 왕자', author='앙투안 드 생텍쥐페리', publisher='다른출판사',
+                            isbn='9788932917245', cover_url='https://x.example/c.jpg')
+        _, out = self.run_cmd([{'docs': [self.nl_doc()]}])
+        self.assertEqual(self.book.isbn, '')
+        self.assertEqual(self.book.cover_url, 'https://nl.example/cover.jpg')
+        self.assertIn('이미 다른 책', out)
+
+    @override_settings(NL_API_KEY='')
+    def test_no_keys_is_an_error(self):
+        with self.assertRaises(CommandError):
+            call_command('fetch_covers', stdout=StringIO())
+
+    def test_bad_key_response_is_reported(self):
+        _, out = self.run_cmd([{'RESULT': 'ERROR', 'ERR_MESSAGE': '인증키 오류'}])
+        self.assertIn('인증키 오류', out)
+        self.assertEqual(self.book.cover_url, '')
+
+    def test_isbn13_parsing(self):
+        self.assertEqual(covers.isbn13('978-89-329-1724-5'), '9788932917245')
+        self.assertEqual(covers.isbn13('8932917248 9788932917245'), '9788932917245')
+        self.assertEqual(covers.isbn13('8932917248'), '')
+
+    def test_isbn_unique_only_when_filled(self):
+        Book.objects.create(title='a', author='b', publisher='c')  # 빈 ISBN은 여러 권 가능
+        Book.objects.create(title='d', author='e', publisher='f', isbn='9788932917245')
+        with self.assertRaises(IntegrityError):
+            Book.objects.create(title='g', author='h', publisher='i', isbn='9788932917245')
+
+    def test_cover_url_is_shown_on_book_page(self):
+        self.book.cover_url = 'https://nl.example/cover.jpg'
+        self.book.save()
+        user = User.objects.create_user(username='reader', password='pw-12345678', nickname='독자')
+        self.client.force_login(user)
+        res = self.client.get(reverse('books:detail', args=[self.book.pk]))
+        self.assertContains(res, 'src="https://nl.example/cover.jpg"')
