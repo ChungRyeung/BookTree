@@ -48,8 +48,12 @@ if (recommendButton) {
         return;
       }
       renderQuotes(data.quotes);
+      // source: 'book'은 발췌문에서 고른 원문, 'ai'는 책 정보로 AI가 새로 쓴 문장
+      const found = data.source === 'ai'
+        ? '책 내용을 바탕으로 AI가 쓴 문장이에요'
+        : 'AI가 책 속 문장에서 골랐어요';
       status.textContent = data.quotes.length
-        ? `AI가 책 속 문장에서 골랐어요 · 오늘 ${data.remaining}회 남음`
+        ? `${found} · 오늘 ${data.remaining}회 남음`
         : `어울리는 문장을 찾지 못했어요. 다시 추천해 보세요 · 오늘 ${data.remaining}회 남음`;
       recommendButton.querySelector('span').textContent = '다시 추천';
     } catch {
