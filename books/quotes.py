@@ -190,6 +190,19 @@ def normalize(text):
     return re.sub(r'\s+', ' ', text or '').strip()
 
 
+# 모델은 원문의 곧은 따옴표(")를 둥근 따옴표(“ ”)로, 백틱(`)을 작은따옴표로 바꿔 쓰곤 한다.
+# 비교할 때만 따옴표 모양을 하나로 맞춘다. 한 글자를 한 글자로 바꾸므로 위치가 원문과 그대로 맞는다.
+QUOTE_MARKS = str.maketrans({
+    '“': '"', '”': '"', '„': '"', '″': '"', '«': '"', '»': '"',
+    '‘': "'", '’': "'", '‚': "'", '`': "'", '′': "'", '´': "'",
+})
+
+
+def match_key(text):
+    """원문 대조용 키: 공백을 맞추고 따옴표 모양을 통일한다."""
+    return normalize(text).translate(QUOTE_MARKS)
+
+
 def parse_response(raw):
     """LLM 응답 텍스트에서 quotes 목록을 꺼낸다. 형식이 틀리면 BadResponse."""
     text = raw.strip()
@@ -207,17 +220,21 @@ def parse_response(raw):
     return quotes
 
 
-def clean_quotes(candidates, accept=lambda text: True):
-    """정리하고 빈 문장, 150자 넘는 문장, 중복을 버린 뒤 최대 3개를 남긴다."""
+def clean_quotes(candidates, accept=lambda text: text):
+    """정리하고 빈 문장, 150자 넘는 문장, 중복을 버린 뒤 최대 3개를 남긴다.
+
+    accept는 남길 문장(원문 표기로 바꿀 수 있다)을, 버릴 때는 None을 돌려준다.
+    """
     result, seen = [], set()
     for item in candidates:
         if not isinstance(item, dict):
             continue
         text = normalize(item.get('text'))
         reason = normalize(item.get('reason'))
-        if not text or len(text) > MAX_QUOTE_LENGTH or text in seen:
+        if not text or len(text) > MAX_QUOTE_LENGTH:
             continue
-        if not accept(text):
+        text = accept(text)
+        if not text or text in seen:
             continue
         seen.add(text)
         result.append({'text': text, 'reason': reason})
@@ -227,10 +244,27 @@ def clean_quotes(candidates, accept=lambda text: True):
 
 
 def verify_quotes(candidates, excerpts):
-    """발췌문에 그대로 있는 문장만 남긴다 (database.md 4.5)."""
+    """발췌문에 그대로 있는 문장만 남긴다 (database.md 4.5).
+
+    공백과 따옴표 모양만 다른 문장은 같은 문장으로 보고, 원문 표기대로 돌려준다.
+    지어낸 문장, 낱말을 고쳐 쓴 문장은 버린다.
+    """
     sources = [normalize(e.content) for e in excerpts]
-    # 지어낸 문장, 고쳐 쓴 문장은 버린다
-    return clean_quotes(candidates, lambda text: any(text in source for source in sources))
+    keys = [source.translate(QUOTE_MARKS) for source in sources]
+
+    def find(key):
+        for source, source_key in zip(sources, keys):
+            i = source_key.find(key)
+            if i >= 0:
+                return source[i:i + len(key)]
+        return None
+
+    def in_source(text):
+        key = match_key(text)
+        # 원문에 없는 따옴표로 문장 전체를 감싸 오는 경우가 있어서, 바깥 따옴표를 벗겨 한 번 더 찾는다.
+        return find(key) or (find(key.strip('"\' ')) if key.strip('"\' ') else None)
+
+    return clean_quotes(candidates, in_source)
 
 
 def recommend(book, excerpts):

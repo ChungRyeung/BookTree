@@ -1,7 +1,8 @@
 """AI 인용 추천 LLM 6종 비교 (llm_choice.md 5장 방식 재현).
 
-사용 (BookTree 폴더에서): python "back- docs/llm/compare_llm.py" . results.json [모델id,모델id]
-.env의 LLM_API_KEY(GMS 키)를 쓴다. 실제 발췌문으로 돌리려면 SHORT, LONG을 바꾼다.
+사용 (BookTree 폴더에서): python "back- docs/llm/compare_llm.py" . results.json [--real] [모델id,모델id]
+.env의 LLM_API_KEY(GMS 키)를 쓴다.
+--real: 직접 쓴 문단 대신 DB에 들어 있는 실제 발췌문(저작권 만료 5권)으로 책마다 2번씩 돌린다.
 서비스와 같은 프롬프트(SYSTEM_PROMPT, build_prompt)와 검증(parse_response, verify_quotes)을 쓴다.
 """
 import json
@@ -13,7 +14,9 @@ import urllib.error
 import urllib.request
 from types import SimpleNamespace
 
-ROOT, OUT = sys.argv[1], sys.argv[2]
+REAL = '--real' in sys.argv
+ARGS = [a for a in sys.argv[1:] if a != '--real']
+ROOT, OUT = ARGS[0], ARGS[1]
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
@@ -98,15 +101,24 @@ MODELS = [
     ('Gemini 3.5 Flash', call_gemini, 'gemini-3.5-flash'),
     ('Gemini 3.5 Flash-Lite', call_gemini, 'gemini-3.5-flash-lite'),
 ]
-CASES = [('short', excerpts(SHORT), 5), ('long', excerpts(LONG), 3)]
-only = set(sys.argv[3].split(',')) if len(sys.argv) > 3 else None
+REAL_BOOKS = ['하늘과 바람과 별과 시', '진달래꽃', '메밀꽃 필 무렵', '동백꽃', '운수 좋은 날']
+if REAL:
+    from books.models import Book  # noqa: E402
+    CASES = []
+    only_books = os.environ.get('COMPARE_BOOKS')  # 일부 책만: COMPARE_BOOKS=동백꽃,진달래꽃
+    for title in (only_books.split(',') if only_books else REAL_BOOKS):
+        book = Book.objects.get(title=title)
+        CASES.append((title, book, list(book.excerpts.all()), 2))
+else:
+    CASES = [('short', BOOK, excerpts(SHORT), 5), ('long', BOOK, excerpts(LONG), 3)]
+only = set(ARGS[2].split(',')) if len(ARGS) > 2 else None
 
 results = []
 for name, fn, model in MODELS:
     if only and model not in only:
         continue
-    for case, exs, n in CASES:
-        prompt = Q.build_prompt(BOOK, exs)
+    for case, book, exs, n in CASES:
+        prompt = Q.build_prompt(book, exs)
         for i in range(n):
             rec = {'model': name, 'case': case, 'run': i + 1}
             t0 = time.perf_counter()
@@ -116,7 +128,10 @@ for name, fn, model in MODELS:
                 try:
                     cands = Q.parse_response(raw)
                     kept = Q.verify_quotes(cands, exs)
-                    rec.update(returned=len(cands), kept=len(kept), fabricated=len(cands) - len(kept), json_error=False, quotes=kept)
+                    # 검증을 하나씩 다시 돌려 떨어진 문장만 모은다 (통과한 문장은 원문 표기로 바뀌어 돌아온다)
+                    rejected = [Q.normalize(c.get('text')) for c in cands
+                                if isinstance(c, dict) and not Q.verify_quotes([c], exs)]
+                    rec.update(returned=len(cands), kept=len(kept), fabricated=len(cands) - len(kept), json_error=False, quotes=kept, rejected=rejected)
                 except Q.BadResponse as e:
                     rec.update(json_error=True, error=str(e)[:200])
             except Exception as e:  # noqa: BLE001
@@ -124,12 +139,27 @@ for name, fn, model in MODELS:
                 body = e.read().decode()[:300] if isinstance(e, urllib.error.HTTPError) else ''
                 rec['error'] = f'{type(e).__name__}: {str(e)[:200]} {body}'
             results.append(rec)
-            print(json.dumps({k: v for k, v in rec.items() if k != 'quotes'}, ensure_ascii=False), flush=True)
+            print(json.dumps({k: v for k, v in rec.items() if k != 'quotes'}, ensure_ascii=False), flush=True)  # rejected는 보여 준다
             if 'error' in rec and not rec.get('json_error'):
                 break  # 호출 자체가 실패하면 같은 케이스 반복하지 않는다
 
 with open(OUT, 'w', encoding='utf-8') as f:
     json.dump(results, f, ensure_ascii=False, indent=1)
+
+if REAL:
+    print('\n| 모델 | 평균 / 최대 | 10초 초과 | 지어낸 문장 | 3개 미만 | JSON 오류 | 호출 실패 |')
+    print('|---|---|---|---|---|---|---|')
+    for name, _, model in MODELS:
+        rs = [r for r in results if r['model'] == name]
+        ok = [r for r in rs if 'error' not in r]
+        if not rs:
+            continue
+        t = [r['sec'] for r in ok]
+        avg = f'{statistics.mean(t):.1f}초 / {max(t):.1f}초' if t else '-'
+        print(f"| {name} | {avg} | {sum(x > 10 for x in t)} | {sum(r.get('fabricated', 0) for r in ok)} | "
+              f"{sum(r.get('kept', 0) < 3 for r in ok)} | {sum(bool(r.get('json_error')) for r in rs)} | "
+              f"{sum('error' in r and not r.get('json_error') for r in rs)} |")
+    sys.exit()
 
 print('\n| 모델 | 짧은 입력 평균/최대 | 긴 입력 평균/최대 | 10초 초과 | 지어낸 문장 | JSON 오류 | 호출 실패 |')
 print('|---|---|---|---|---|---|---|')
