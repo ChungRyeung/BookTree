@@ -79,10 +79,15 @@ Book
 | author | CharField(100) | | 저자 |
 | publisher | CharField(100) | | 출판사 |
 | description | TextField | blank | 소개 |
-| cover | ImageField | blank, null | 표지. 없으면 템플릿에서 기본 표지 |
+| isbn | CharField(13) | blank, 숫자 13자리, 채워진 값만 unique (`unique_book_isbn`) | ISBN-13. 모르면 비워 둔다 |
+| cover | ImageField | blank, null | 직접 올린 표지 (있으면 가장 먼저 보여 준다) |
+| cover_url | URLField(500) | blank | 외부 API 표지 주소. 이미지는 내려받지 않는다 |
 | created_at | DateTimeField | auto_now_add | 등록일 (최신순 정렬용) |
 
 책 데이터는 fixture(`books/fixtures/books.json`)나 admin으로 넣는다.
+표지는 `cover` → `cover_url` → 기본 표지 순서로 보여 준다 (`templates/includes/cover.html`).
+`isbn`과 `cover_url`은 `python manage.py fetch_covers`로 채운다 (국립중앙도서관 ISBN 서지정보 API, 키는 `.env`의 `NL_API_KEY`).
+ISBN이 없는 책은 제목으로 찾고, 제목·저자가 맞는 결과만 쓴다. 맞는 결과가 없으면 비워 둔다.
 
 Review
 
