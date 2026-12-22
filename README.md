@@ -57,7 +57,7 @@ python manage.py seed_demo
 
 ### 발췌문
 
-저작권이 끝난 작품 5권(윤동주, 김소월, 이효석, 김유정, 현진건)의 발췌문 21개는 저장소에 들어 있습니다. 출처는 위키문헌이고, 작품마다 파일의 `source`에 주소가 있습니다.
+저작권이 끝난 작품 9권(윤동주, 김소월, 이효석, 김유정, 현진건, 한용운, 이육사, 방정환, 심훈)의 발췌문 38개는 저장소에 들어 있습니다. 출처는 위키문헌이고, 작품마다 파일의 `source`에 주소가 있습니다.
 
 ```powershell
 python manage.py load_excerpts data/excerpts_public_domain.json
@@ -65,7 +65,7 @@ python manage.py load_excerpts data/excerpts_public_domain.json
 
 저작권이 남은 책의 발췌문은 저장소에 올리지 않습니다. 팀에서 받은 파일을 `data/excerpts.json`으로 저장한 뒤 같은 명령으로 불러옵니다. 형식은 `data/excerpts.example.json`을 참고합니다.
 
-도서 fixture에 이 5권이 추가되었습니다(pk 25~29). 이미 DB가 있으면 `loaddata books`를 다시 돌리기보다 admin에서 넣거나 새 DB로 시작하는 편이 안전합니다. fixture를 다시 넣으면 `fetch_covers`로 채운 ISBN·표지 주소가 지워집니다.
+도서 fixture에 이 9권이 들어 있습니다(pk 25~33). 이미 DB가 있으면 `loaddata books`를 다시 돌리기보다 admin에서 넣거나 새 DB로 시작하는 편이 안전합니다. fixture를 다시 넣으면 `fetch_covers`로 채운 ISBN·표지 주소가 지워집니다.
 
 ### 표지
 
