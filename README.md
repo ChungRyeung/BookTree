@@ -87,6 +87,12 @@ python manage.py make_thumbnails
 python manage.py test
 ```
 
+메시지 보내기, 읽기, 답장 흐름은 실제 브라우저로도 확인합니다(`rollingpaper/test_browser.py`). 아래 패키지와 Edge 또는 Chrome이 있으면 위 명령에서 함께 실행되고, 없으면 건너뜁니다(`skipped`). AI는 실제로 부르지 않습니다.
+
+```powershell
+pip install -r requirements-dev.txt
+```
+
 ## 문서
 
 - 요구사항: `dev_docs/BookTree_SRS.md`
