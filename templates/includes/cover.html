@@ -1,8 +1,6 @@
-{# 표지: 직접 올린 이미지 → 외부 API 표지 주소(fetch_covers) → 기본 표지 순서로 보여 준다 #}
-{% if book.cover %}
-<img class="cover" src="{{ book.cover.url }}" alt="{{ book.title }} 표지">
-{% elif book.cover_url %}
-<img class="cover" src="{{ book.cover_url }}" alt="{{ book.title }} 표지" loading="lazy" referrerpolicy="no-referrer">
+{# 표지: 작은 표지(make_thumbnails) → 직접 올린 이미지 → 외부 표지 주소(fetch_covers) → 기본 표지 순서로 보여 준다 #}
+{% if book.cover_src %}
+<img class="cover" src="{{ book.cover_src }}" alt="{{ book.title }} 표지" loading="lazy" referrerpolicy="no-referrer">
 {% else %}
 <span class="cover cover-blank"><b>{{ book.title }}</b><small>{{ book.author }}</small></span>
 {% endif %}

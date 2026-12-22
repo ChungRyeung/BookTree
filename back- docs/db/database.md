@@ -81,11 +81,13 @@ Book
 | description | TextField | blank | 소개 |
 | isbn | CharField(13) | blank, 숫자 13자리, 채워진 값만 unique (`unique_book_isbn`) | ISBN-13. 모르면 비워 둔다 |
 | cover | ImageField | blank, null | 직접 올린 표지 (있으면 가장 먼저 보여 준다) |
-| cover_url | URLField(500) | blank | 외부 API 표지 주소. 이미지는 내려받지 않는다 |
+| cover_url | URLField(500) | blank | 외부 API 표지 주소. 원본은 저장하지 않는다 |
+| thumb | ImageField | blank, 화면에서 수정 불가 | 화면에 쓰는 작은 표지 (400x600 안쪽 JPEG) |
 | created_at | DateTimeField | auto_now_add | 등록일 (최신순 정렬용) |
 
 책 데이터는 fixture(`books/fixtures/books.json`)나 admin으로 넣는다.
-표지는 `cover` → `cover_url` → 기본 표지 순서로 보여 준다 (`templates/includes/cover.html`).
+표지는 `thumb` → `cover` → `cover_url` → 기본 표지 순서로 보여 준다 (`Book.cover_src`, `templates/includes/cover.html`).
+`thumb`은 원본이 3MB까지 나가서 책장이 느려 추가했다. `fetch_covers`가 표지를 찾을 때 같이 만들고, admin에서 표지를 바꿨으면 `python manage.py make_thumbnails`를 돌린다. 파일 이름에 원본의 해시가 들어 있어서, 원본이 바뀌면 다시 만들 때까지 원본을 보여 준다.
 `isbn`과 `cover_url`은 `python manage.py fetch_covers`로 채운다 (국립중앙도서관 ISBN 서지정보 API, 키는 `.env`의 `NL_API_KEY`).
 ISBN이 없는 책은 제목으로 찾고, 제목·저자가 맞는 결과만 쓴다. 맞는 결과가 없으면 비워 둔다.
 

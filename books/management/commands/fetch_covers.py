@@ -10,6 +10,7 @@
   그때 찾은 ISBN도 같이 저장한다. 맞는 결과가 없으면 추측하지 않고 건너뛴다.
 - 그 판에 표지가 없으면 같은 책(제목·저자가 같은) 다른 판의 표지를 쓴다. ISBN은 등록된 판 것을 둔다.
 - 어느 판에도 표지가 없으면 ISBN만 저장한다. '이미지 없음' 그림은 표지가 없는 것으로 본다.
+- 표지를 새로 찾으면 화면에 쓸 작은 표지도 만든다. 실패하면 원본 주소로 보여 준다.
 - 직접 올린 표지(cover)가 있는 책은 건드리지 않는다.
 - 한 권이 실패해도 나머지는 계속 찾는다.
 """
@@ -71,6 +72,11 @@ class Command(BaseCommand):
                     fields.append('isbn')
             if fields:
                 book.save(update_fields=fields)
+            if book.cover_url and not book.has_fresh_thumb:
+                try:
+                    covers.make_thumb(book)
+                except covers.ThumbnailError as e:
+                    self.warn(f'"{book.title}": 작은 표지를 못 만들었어요. {e}')
 
         note = ' (dry-run: 저장 안 함)' if dry_run else ''
         self.stdout.write(self.style.SUCCESS(f'찾음 {found}권, 건너뜀 {skipped}권{note}'))

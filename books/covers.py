@@ -1,14 +1,18 @@
-"""국립중앙도서관 ISBN 서지정보 API에서 ISBN과 표지 주소를 찾는다 (fetch_covers 명령에서 쓴다).
+"""국립중앙도서관 ISBN 서지정보 API에서 ISBN과 표지 주소를 찾고, 화면에 쓸 작은 표지를 만든다.
 
 - 요청 주소: https://www.nl.go.kr/seoji/SearchApi.do, 키는 NL_API_KEY
 - 응답을 Candidate 모양으로 바꿔서 돌려준다.
-- 표지 이미지는 내려받지 않고 주소(TITLE_URL)만 쓴다.
+- 원본 표지는 저장하지 않는다. 주소(TITLE_URL)와, 줄여서 만든 작은 표지만 둔다.
 """
+import io
 import json
 import re
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
+
+from django.core.files.base import ContentFile
+from PIL import Image, ImageOps
 
 TIMEOUT = 20  # 초. 국립중앙도서관 API는 가끔 10초 넘게 걸린다.
 RETRIES = 1  # 시간 초과·연결 오류는 한 번 더 시도한다.
@@ -73,6 +77,62 @@ def cover_ok(url):
             ok = False
         _cover_ok[url] = ok
     return _cover_ok[url]
+
+
+# 화면에서 가장 큰 표지의 두 배 남짓이라 고해상도 화면에서도 흐리지 않다.
+THUMB_SIZE = (400, 600)
+MAX_COVER_BYTES = 20 * 1024 * 1024
+
+
+class ThumbnailError(Exception):
+    """작은 표지를 만들지 못했다 (내려받기 실패, 이미지가 아님)."""
+
+
+def download(url):
+    """표지 원본을 내려받는다. 테스트에서는 이 함수를 바꿔 끼운다."""
+    req = urllib.request.Request(url, headers={'User-Agent': 'BookTree/1.0'})
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as res:
+            data = res.read(MAX_COVER_BYTES + 1)
+    except OSError as e:
+        raise ThumbnailError(f'내려받기 실패: {e}') from e
+    if len(data) > MAX_COVER_BYTES:
+        raise ThumbnailError('표지 파일이 너무 커요')
+    return data
+
+
+def shrink(data):
+    """이미지를 THUMB_SIZE 안에 들어가는 JPEG로 줄인다. 원래 작은 이미지는 키우지 않는다."""
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            image = ImageOps.exif_transpose(image).convert('RGBA')
+            image.thumbnail(THUMB_SIZE)
+            flat = Image.new('RGB', image.size, 'white')  # 투명한 부분은 흰색으로
+            flat.paste(image, mask=image.getchannel('A'))
+    except (OSError, ValueError, Image.DecompressionBombError) as e:
+        raise ThumbnailError(f'이미지를 읽을 수 없음: {e}') from e
+    out = io.BytesIO()
+    flat.save(out, 'JPEG', quality=82, optimize=True, progressive=True)
+    return out.getvalue()
+
+
+def make_thumb(book):
+    """책의 원본 표지로 작은 표지를 만들어 저장한다. 예전 파일은 새 파일을 저장한 뒤 지운다."""
+    if book.cover:
+        try:
+            with book.cover.open('rb') as f:
+                data = f.read()
+        except OSError as e:
+            raise ThumbnailError(f'올린 표지를 읽을 수 없음: {e}') from e
+    else:
+        data = download(book.cover_url)
+    small = shrink(data)
+    storage, old = book.thumb.storage, book.thumb.name
+    book.thumb.save(f'{book.pk}-{book.thumb_key}.jpg', ContentFile(small), save=False)
+    book.save(update_fields=['thumb'])
+    if old and old != book.thumb.name:
+        storage.delete(old)
+    return len(data), len(small)
 
 
 def https(url):
