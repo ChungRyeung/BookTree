@@ -188,7 +188,7 @@ class LoadExcerptsTests(TestCase):
         call_command('loaddata', 'books', verbosity=0)
         out = StringIO()
         call_command('load_excerpts', 'data/excerpts_public_domain.json', stdout=out)
-        self.assertEqual(out.getvalue().strip(), '도서 5권, 발췌문 21개를 불러왔어요.')
+        self.assertEqual(out.getvalue().strip(), '도서 9권, 발췌문 38개를 불러왔어요.')
         # 불러온 원문에 그대로 있는 문장이어야 추천 검증을 통과한다.
         book = Book.objects.get(title='하늘과 바람과 별과 시')
         candidates = [{'text': '오늘 밤에도 별이 바람에 스치운다.', 'reason': ''}, {'text': '지어낸 문장', 'reason': ''}]

@@ -346,5 +346,53 @@
       "cover": "",
       "created_at": "2026-12-01T09:29:00+09:00"
     }
+  },
+  {
+    "model": "books.book",
+    "pk": 30,
+    "fields": {
+      "title": "님의 침묵",
+      "author": "한용운",
+      "publisher": "회동서관",
+      "description": "나룻배와 행인, 사랑하는 까닭, 알 수 없어요 등 님을 향한 그리움과 믿음을 노래한 한용운의 시집 (1926년).",
+      "cover": "",
+      "created_at": "2026-12-01T09:30:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 31,
+    "fields": {
+      "title": "육사시집",
+      "author": "이육사",
+      "publisher": "서울출판사",
+      "description": "청포도, 광야, 절정이 실린 이육사의 유고 시집 (1946년 초판).",
+      "cover": "",
+      "created_at": "2026-12-01T09:31:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 32,
+    "fields": {
+      "title": "만년 샤쓰",
+      "author": "방정환",
+      "publisher": "어린이",
+      "description": "추운 겨울날 가진 것을 이웃과 어머니에게 모두 내어 준 씩씩한 소년 창남이의 이야기 (1927년 『어린이』 발표).",
+      "cover": "",
+      "created_at": "2026-12-01T09:32:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 33,
+    "fields": {
+      "title": "상록수",
+      "author": "심훈",
+      "publisher": "동아일보",
+      "description": "농촌에서 아이들을 가르치며 희망을 심는 두 젊은이 동혁과 영신의 이야기 (1935년 『동아일보』 연재).",
+      "cover": "",
+      "created_at": "2026-12-01T09:33:00+09:00"
+    }
   }
 ]
