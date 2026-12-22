@@ -3,7 +3,7 @@
 
 {% block title %}{{ book.title }} · BookTree{% endblock %}
 {% block css %}<link rel="stylesheet" href="{% static 'css/books.css' %}">{% endblock %}
-{% block header %}{% include 'includes/topbar.html' with title='책 정보' %}{% endblock %}
+{% block header %}{% include 'includes/topbar.html' with title='책 정보' hide_home=True %}{% endblock %}
 
 {% block content %}
 <div class="book-hero">{% include 'includes/cover.html' %}</div>
@@ -57,3 +57,5 @@
 </dialog>
 {% endif %}
 {% endblock %}
+
+{% block tabbar %}{% include 'includes/tabbar.html' %}{% endblock %}

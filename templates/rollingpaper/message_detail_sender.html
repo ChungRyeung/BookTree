@@ -3,7 +3,7 @@
 
 {% block title %}내가 쓴 메시지 · BookTree{% endblock %}
 {% block css %}<link rel="stylesheet" href="{% static 'css/rollingpaper.css' %}">{% endblock %}
-{% block header %}{% include 'includes/topbar.html' with title='메시지' %}{% endblock %}
+{% block header %}{% include 'includes/topbar.html' with title='메시지' hide_home=True %}{% endblock %}
 
 {% block content %}
 {% if message.reply_to %}<p class="reply-note">{{ message.reply_to.created_at|date:'n월 j일' }}에 받은 메시지에 보낸 답장이에요</p>{% endif %}
@@ -26,3 +26,4 @@
   <button type="button" class="btn btn-danger" data-dialog="delete-dialog">삭제하기</button>
 </div>
 {% endblock %}
+{% block tabbar %}{% include 'includes/tabbar.html' %}{% endblock %}
