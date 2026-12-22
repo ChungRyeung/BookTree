@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models import Avg, Count
 
@@ -22,10 +23,23 @@ class Book(models.Model):
     author = models.CharField(max_length=100)
     publisher = models.CharField(max_length=100)
     description = models.TextField(blank=True)
-    cover = models.ImageField(upload_to='covers/', blank=True, null=True)
+    # ISBN-13. 모르면 비워 두고, fetch_covers 명령이 제목·저자로 찾아 채운다.
+    isbn = models.CharField(
+        max_length=13, blank=True, default='',
+        validators=[RegexValidator(r'^\d{13}$', 'ISBN은 숫자 13자리로 적어 주세요.')],
+    )
+    cover = models.ImageField(upload_to='covers/', blank=True, null=True)  # 직접 올린 표지 (우선)
+    # 국립중앙도서관 API가 주는 표지 주소. 이미지는 내려받지 않고 주소만 둔다.
+    cover_url = models.URLField(max_length=500, blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
 
     objects = BookQuerySet.as_manager()
+
+    class Meta:
+        constraints = [
+            # 빈 값은 여러 권이 가질 수 있고, 채워진 ISBN만 겹치지 않게 한다.
+            models.UniqueConstraint(fields=['isbn'], condition=~models.Q(isbn=''), name='unique_book_isbn'),
+        ]
 
     def __str__(self):
         return self.title

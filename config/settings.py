@@ -153,3 +153,6 @@ LLM_API_KEY = os.environ.get('LLM_API_KEY', '')
 QUOTE_MODEL = os.environ.get('QUOTE_MODEL', 'claude-haiku-5-5')
 QUOTE_TIMEOUT = int(os.environ.get('QUOTE_TIMEOUT', '10'))  # 초
 QUOTE_DAILY_LIMIT = int(os.environ.get('QUOTE_DAILY_LIMIT', '20'))  # 회원당 하루
+
+# 표지·ISBN 가져오기 (fetch_covers 명령). 비어 있으면 명령만 안 되고 나머지는 그대로 동작한다.
+NL_API_KEY = os.environ.get('NL_API_KEY', '')  # 국립중앙도서관 ISBN 서지정보 API
