@@ -5,6 +5,8 @@
 {% block css %}<link rel="stylesheet" href="{% static 'css/rollingpaper.css' %}">{% endblock %}
 
 {% block header %}
+{# 여러 번 다시 뽑아도 한 번에 나갈 수 있게, 답장이면 받은 메시지로 아니면 친구 트리로 돌아간다 #}
+{% if reply_to %}{% url 'rollingpaper:detail' reply_to.pk as back_url %}{% else %}{% url 'rollingpaper:tree' tree_owner.username as back_url %}{% endif %}
 {% include 'includes/topbar.html' with title='오너먼트 달기' %}
 {% include 'includes/steps.html' with step=1 %}
 {% endblock %}

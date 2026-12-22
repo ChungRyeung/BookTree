@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block header %}{% include 'includes/topbar.html' %}{% endblock %}
+{% block header %}{% include 'includes/topbar.html' with hide_home=True %}{% endblock %}
 
 {% block content %}
 <div class="empty error-page">
@@ -10,3 +10,5 @@
   <button type="button" class="btn btn-secondary" onclick="history.back()">돌아가기</button>
 </div>
 {% endblock %}
+
+{% block tabbar %}{% include 'includes/tabbar.html' %}{% endblock %}

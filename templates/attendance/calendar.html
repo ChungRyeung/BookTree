@@ -3,7 +3,7 @@
 
 {% block title %}출석 체크 · BookTree{% endblock %}
 {% block css %}<link rel="stylesheet" href="{% static 'css/attendance.css' %}">{% endblock %}
-{% block header %}{% include 'includes/topbar.html' with title='출석 체크' %}{% endblock %}
+{% block header %}{% include 'includes/topbar.html' with title='출석 체크' hide_home=True %}{% endblock %}
 
 {% block content %}
 <section class="streak">
@@ -52,3 +52,5 @@
   </dl>
 </section>
 {% endblock %}
+
+{% block tabbar %}{% include 'includes/tabbar.html' %}{% endblock %}

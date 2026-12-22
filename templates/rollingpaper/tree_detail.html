@@ -4,7 +4,8 @@
 {% block title %}{{ tree_owner.nickname }}님의 트리 · BookTree{% endblock %}
 {% block css %}<link rel="stylesheet" href="{% static 'css/rollingpaper.css' %}">{% endblock %}
 {% block body_class %}night{% endblock %}
-{% block header %}{% include 'includes/topbar.html' %}{% endblock %}
+{# 메시지를 보낸 뒤 이 화면으로 오므로, 이전 화면(작성 폼)이 아니라 친구 찾기로 돌아간다 #}
+{% block header %}{% url 'rollingpaper:search' as back_url %}{% include 'includes/topbar.html' with hide_home=True %}{% endblock %}
 
 {% block content %}
 <section class="tree-page">
@@ -24,3 +25,4 @@
   <p class="caption muted center">랜덤으로 뽑힌 책 한 권이 메시지의 소재가 돼요</p>
 </div>
 {% endblock %}
+{% block tabbar %}{% include 'includes/tabbar.html' %}{% endblock %}

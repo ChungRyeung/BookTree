@@ -1,4 +1,12 @@
+{# back_url: 뒤로 갈 곳이 정해진 화면만 넘긴다. 없으면 브라우저의 이전 화면으로 간다. hide_home: 탭바가 있는 화면 #}
 <header class="topbar">
+  {% if back_url %}
+  <a class="icon-btn" href="{{ back_url }}" aria-label="뒤로 가기">{% include 'includes/icon.html' with name='back' %}</a>
+  {% else %}
   <button type="button" class="icon-btn" onclick="history.back()" aria-label="뒤로 가기">{% include 'includes/icon.html' with name='back' %}</button>
+  {% endif %}
   <h1>{{ title }}</h1>
+  {% if user.is_authenticated and not hide_home %}
+  <a class="icon-btn" href="{% url 'home' %}" aria-label="내 트리로 가기">{% include 'includes/icon.html' with name='tree' %}</a>
+  {% endif %}
 </header>

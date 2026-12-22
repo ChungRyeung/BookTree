@@ -158,6 +158,66 @@ class MessageCreateTests(RollingPaperTestBase):
         self.assertEqual(self.client.get(self.write_url()).status_code, 302)
 
 
+class NavigationTests(RollingPaperTestBase):
+    """메시지를 쓰는 중이나 보낸 뒤에 메인(내 트리)과 이전 단계로 돌아갈 수 있는지"""
+
+    def back_link(self, url):
+        return f'<a class="icon-btn" href="{url}" aria-label="뒤로 가기">'
+
+    def test_tree_after_sending_links_home_and_not_back_to_form(self):
+        res = self.client.post(self.write_url(), {'kind': 'QUOTE', 'content': '읽어 봐!', 'ornament': self.bauble.pk},
+                               follow=True)
+        self.assertRedirects(res, reverse('rollingpaper:tree', args=['rudolph']))
+        self.assertContains(res, 'class="tabbar"')
+        self.assertContains(res, f'href="{reverse("home")}"')
+        self.assertContains(res, self.back_link(reverse('rollingpaper:search')))
+        self.assertNotContains(res, 'history.back()')
+
+    def test_write_page_links_home(self):
+        res = self.client.get(self.write_url())
+        self.assertContains(res, f'href="{reverse("home")}" aria-label="내 트리로 가기"')
+        self.assertContains(res, 'history.back()')  # 뽑은 책 화면으로
+
+    def test_draw_page_goes_back_to_tree_or_received_message(self):
+        url = reverse('rollingpaper:draw', args=['rudolph'])
+        self.assertContains(self.client.get(url), self.back_link(reverse('rollingpaper:tree', args=['rudolph'])))
+        received = Message.objects.create(sender=self.friend, receiver=self.me, book=self.book,
+                                          kind='QUOTE', content='안녕', ornament=self.bauble)
+        self.assertContains(self.client.get(url, {'reply_to': received.pk}),
+                            self.back_link(reverse('rollingpaper:detail', args=[received.pk])))
+
+    def test_browsing_pages_have_tabbar_instead_of_home_button(self):
+        def message(sender, receiver):
+            return Message.objects.create(sender=sender, receiver=receiver, book=self.book,
+                                          kind='QUOTE', content='안녕', ornament=self.bauble)
+        other = User.objects.create_user('elf', password=PASSWORD, nickname='엘프')
+        pages = [  # (주소, 상태 코드, 켜지는 탭)
+            (reverse('books:detail', args=[self.book.pk]), 200, 'books'),
+            (reverse('attendance:calendar'), 200, 'my'),
+            (reverse('rollingpaper:detail', args=[message(self.friend, self.me).pk]), 200, 'tree'),
+            (reverse('rollingpaper:detail', args=[message(self.me, self.friend).pk]), 200, 'search'),
+            (reverse('rollingpaper:detail', args=[message(self.friend, other).pk]), 403, 'search'),
+        ]
+        for url, status, tab in pages:
+            with self.subTest(url=url):
+                res = self.client.get(url)
+                self.assertContains(res, 'class="tabbar"', status_code=status)
+                self.assertNotContains(res, '내 트리로 가기', status_code=status)
+                self.assertEqual(res.context['active_tab'], tab)
+
+    def test_task_pages_have_home_button_instead_of_tabbar(self):
+        for url in [self.write_url(), reverse('rollingpaper:draw', args=['rudolph']),
+                    reverse('books:review_create', args=[self.book.pk]), reverse('shop:decorate')]:
+            with self.subTest(url=url):
+                res = self.client.get(url)
+                self.assertContains(res, '내 트리로 가기')
+                self.assertNotContains(res, 'class="tabbar"')
+
+    def test_login_page_has_no_home_button(self):
+        self.client.logout()
+        self.assertNotContains(self.client.get(reverse('accounts:login')), '내 트리로 가기')
+
+
 class MyTreeTests(RollingPaperTestBase):
     """S04 내 트리 (BE-07)"""
 
