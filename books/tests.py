@@ -515,6 +515,7 @@ class FetchCoversTests(TestCase):
 
         out = StringIO()
         with patch('books.covers.get_json', side_effect=fake_get_json), \
+                patch('books.covers.cover_ok', side_effect=lambda url: 'placeholder' not in url), \
                 patch('books.management.commands.fetch_covers.PAUSE', 0):
             call_command('fetch_covers', *args, stdout=out)
         self.book.refresh_from_db()
@@ -525,7 +526,23 @@ class FetchCoversTests(TestCase):
         calls, _ = self.run_cmd([{'docs': [self.nl_doc()]}])
         self.assertEqual(self.book.isbn, '9788932917245')
         self.assertEqual(self.book.cover_url, 'https://nl.example/cover.jpg')
-        self.assertEqual(calls[0][1]['title'], '어린 왕자')
+        self.assertEqual((calls[0][1]['title'], calls[0][1]['publisher']), ('어린 왕자', '열린책들'))
+        self.assertEqual(len(calls), 1)  # 출판사로 바로 찾았으니 다시 찾지 않는다
+
+    def test_falls_back_to_title_only_search(self):
+        """제목+출판사로 맞는 결과가 없으면 제목만으로 다시 찾는다."""
+        calls, _ = self.run_cmd([{'docs': []}, {'docs': [self.nl_doc(publisher='다른출판사')]}])
+        self.assertNotIn('publisher', calls[1][1])
+        self.assertEqual(self.book.cover_url, 'https://nl.example/cover.jpg')
+
+    def test_prefers_paper_book_with_cover_and_saves_https(self):
+        """'(주)열린책들'도 같은 출판사로 보고, 표지 있는 종이책을 고른다. http 표지는 https로 저장한다."""
+        ebook = dict(self.nl_doc(publisher='(주)열린책들', isbn='9780000000002', cover='http://nl.example/e.jpg'), EBOOK_YN='Y')
+        no_cover = self.nl_doc(isbn='9780000000003', cover='')
+        paper = dict(self.nl_doc(publisher='(주)열린책들', cover='http://nl.example/p.jpg'), EBOOK_YN='N')
+        self.run_cmd([{'docs': [ebook, no_cover, paper]}])
+        self.assertEqual(self.book.cover_url, 'https://nl.example/p.jpg')
+        self.assertEqual(self.book.isbn, '9788932917245')
 
     def test_prefers_same_publisher(self):
         other = self.nl_doc(publisher='다른출판사', isbn='9780000000001', cover='https://nl.example/other.jpg')
@@ -536,13 +553,34 @@ class FetchCoversTests(TestCase):
         """비슷한 책만 나오면 추측하지 않고 건너뛴다."""
         docs = [self.nl_doc(title='작은 왕자의 철학'),
                 self.nl_doc(author='지은이: 다른 사람')]
-        _, out = self.run_cmd([{'docs': docs}])
+        _, out = self.run_cmd([{'docs': docs}, {'docs': docs}])
         self.assertEqual((self.book.isbn, self.book.cover_url), ('', ''))
         self.assertIn('건너뛰었어요', out)
 
+    def test_borrows_cover_from_other_edition(self):
+        """등록된 판에 표지가 없으면 같은 책 다른 판의 표지를 쓰고, ISBN은 등록된 판 것을 둔다."""
+        other = self.nl_doc(publisher='다른출판사', isbn='9780000000004', cover='https://nl.example/other.jpg')
+        calls, out = self.run_cmd([{'docs': [self.nl_doc(cover='')]}, {'docs': [self.nl_doc(cover=''), other]}])
+        self.assertEqual((self.book.isbn, self.book.cover_url), ('9788932917245', 'https://nl.example/other.jpg'))
+        self.assertNotIn('publisher', calls[1][1])
+        self.assertIn('다른 판(다른출판사)', out)
+
+    def test_placeholder_cover_is_treated_as_missing(self):
+        """'이미지 없음' 그림이면 표지가 없는 것으로 보고 다른 판의 진짜 표지를 쓴다."""
+        same = self.nl_doc(cover='https://nl.example/placeholder.jpg')
+        other = self.nl_doc(publisher='다른출판사', isbn='9780000000005', cover='https://nl.example/real.jpg')
+        self.run_cmd([{'docs': [same]}, {'docs': [same, other]}])
+        self.assertEqual((self.book.isbn, self.book.cover_url), ('9788932917245', 'https://nl.example/real.jpg'))
+
+    def test_force_clears_old_cover_when_none_found(self):
+        self.book.cover_url = 'https://nl.example/placeholder.jpg'
+        self.book.save()
+        self.run_cmd([{'docs': [self.nl_doc(cover='')]}, {'docs': []}], '--force')
+        self.assertEqual(self.book.cover_url, '')
+
     def test_result_without_cover_still_saves_isbn(self):
-        """표지가 없는 결과라도 ISBN은 저장해 두고, 표지 주소는 비워 둔다."""
-        _, out = self.run_cmd([{'docs': [self.nl_doc(cover='')]}])
+        """어느 판에도 표지가 없으면 ISBN만 저장하고, 표지 주소는 비워 둔다."""
+        _, out = self.run_cmd([{'docs': [self.nl_doc(cover='')]}, {'docs': [self.nl_doc(cover='')]}])
         self.assertEqual((self.book.isbn, self.book.cover_url), ('9788932917245', ''))
         self.assertIn('표지 없음', out)
 
