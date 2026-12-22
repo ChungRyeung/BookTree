@@ -286,5 +286,65 @@
       "cover": "",
       "created_at": "2026-12-01T09:24:00+09:00"
     }
+  },
+  {
+    "model": "books.book",
+    "pk": 25,
+    "fields": {
+      "title": "하늘과 바람과 별과 시",
+      "author": "윤동주",
+      "publisher": "정음사",
+      "description": "서시, 별 헤는 밤, 새로운 길이 실린 윤동주의 유고 시집 (1948년 초판).",
+      "cover": "",
+      "created_at": "2026-12-01T09:25:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 26,
+    "fields": {
+      "title": "진달래꽃",
+      "author": "김소월",
+      "publisher": "매문사",
+      "description": "먼 후일, 진달래꽃, 못 잊어 등 그리움을 노래한 김소월의 시집 (1925년).",
+      "cover": "",
+      "created_at": "2026-12-01T09:26:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 27,
+    "fields": {
+      "title": "메밀꽃 필 무렵",
+      "author": "이효석",
+      "publisher": "조광",
+      "description": "달밤의 메밀밭 길을 걷는 장돌뱅이 허 생원의 이야기 (1936년 『조광』 발표).",
+      "cover": "",
+      "created_at": "2026-12-01T09:27:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 28,
+    "fields": {
+      "title": "동백꽃",
+      "author": "김유정",
+      "publisher": "조광",
+      "description": "닭싸움을 붙이며 마음을 숨기는 점순이와 나의 풋사랑 이야기 (1936년 『조광』 발표).",
+      "cover": "",
+      "created_at": "2026-12-01T09:28:00+09:00"
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 29,
+    "fields": {
+      "title": "운수 좋은 날",
+      "author": "현진건",
+      "publisher": "개벽",
+      "description": "비 오는 겨울날, 오랜만에 운이 트인 인력거꾼 김 첨지의 하루 (1924년 『개벽』 발표).",
+      "cover": "",
+      "created_at": "2026-12-01T09:29:00+09:00"
+    }
   }
 ]

@@ -180,6 +180,18 @@ class LoadExcerptsTests(TestCase):
         call_command('load_excerpts', 'data/excerpts.example.json', stdout=out)
         self.assertIn('도서 1권, 발췌문 3개', out.getvalue())
 
+    def test_public_domain_file_loads_cleanly(self):
+        """저작권 만료 작품 발췌문이 fixture 도서와 맞고, 경고 없이(도서당 3~5개, 600자 이내) 불러와지는지"""
+        call_command('loaddata', 'books', verbosity=0)
+        out = StringIO()
+        call_command('load_excerpts', 'data/excerpts_public_domain.json', stdout=out)
+        self.assertEqual(out.getvalue().strip(), '도서 5권, 발췌문 21개를 불러왔어요.')
+        # 불러온 원문에 그대로 있는 문장이어야 추천 검증을 통과한다.
+        book = Book.objects.get(title='하늘과 바람과 별과 시')
+        candidates = [{'text': '오늘 밤에도 별이 바람에 스치운다.', 'reason': ''}, {'text': '지어낸 문장', 'reason': ''}]
+        self.assertEqual([q['text'] for q in quotes.verify_quotes(candidates, book.excerpts.all())],
+                         ['오늘 밤에도 별이 바람에 스치운다.'])
+
     def test_unique_order_per_book(self):
         Excerpt.objects.create(book=self.book, order=1, content='하나')
         with self.assertRaises(IntegrityError):
@@ -228,6 +240,24 @@ class QuoteRecommendTests(TestCase):
     def test_made_up_and_rewritten_quotes_are_dropped(self):
         res = self.post(llm_reply('발췌문에 없는 문장', '두 번째 발췌문이었다.', '두 번째 발췌문이다.'))
         self.assertEqual([q['text'] for q in res.json()['quotes']], ['두 번째 발췌문이다.'])
+
+    def test_quote_mark_differences_do_not_break_matching(self):
+        """원문의 " 를 “ ”로, ` 를 '로 바꿔 써도 같은 문장으로 보고, 원문 표기대로 돌려준다."""
+        Excerpt.objects.create(book=self.book, order=3, content='"난 감자 안 먹는다. 너나 먹어라."')
+        Excerpt.objects.create(book=self.book, order=4, content="그때에 내 말이 `잊었노라'")
+        res = self.post(llm_reply('“난 감자 안 먹는다. 너나 먹어라.”', "그때에 내 말이 '잊었노라'", '“고쳐 쓴 감자 문장”'))
+        self.assertEqual([q['text'] for q in res.json()['quotes']],
+                         ['"난 감자 안 먹는다. 너나 먹어라."', "그때에 내 말이 `잊었노라'"])
+
+    def test_extra_outer_quote_marks_are_ignored(self):
+        """원문에 없는 따옴표로 감싸 와도 원문 표기(따옴표 없이)로 돌려준다."""
+        res = self.post(llm_reply('“두 번째 발췌문이다.”'))
+        self.assertEqual([q['text'] for q in res.json()['quotes']], ['두 번째 발췌문이다.'])
+
+    def test_same_quote_with_different_marks_counted_once(self):
+        Excerpt.objects.create(book=self.book, order=3, content='"너나 먹어라."')
+        res = self.post(llm_reply('"너나 먹어라."', '“너나 먹어라.”'))
+        self.assertEqual(len(res.json()['quotes']), 1)
 
     def test_line_breaks_do_not_break_matching(self):
         res = self.post(llm_reply('첫 번째 발췌문이다. 둘째 줄도 있다.'))
