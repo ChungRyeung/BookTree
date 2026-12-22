@@ -81,6 +81,9 @@ Claude Sonnet 5.5·Haiku 5.5, GPT-5.4 mini·nano, Gemini 3.5 Flash·Flash-Lite�
 LLM 6종 재측정 (12-21)
 같은 방식으로 48번 다시 불렀다. 전부 5.2초 안에 왔고 지어낸 문장, JSON 오류는 없었다. 순위는 12-11과 같지만, Sonnet보다 1.5초쯤 빠르고 비용이 1/20인 Haiku 5.5를 기본으로 바꿨다. 비교 스크립트는 `back- docs/llm/compare_llm.py`. 자세한 건 `llm_choice.md` 6장.
 
+브라우저 흐름 테스트 (12-22)
+`rollingpaper/test_browser.py`. Playwright로 실제 브라우저를 띄워 네 가지를 본다: 친구 찾기부터 답장 읽기까지의 전체 흐름, 쓰던 글이 있을 때 나가기 확인, AI가 실패해도 메시지 보내기, 남의 메시지 못 읽기. `requirements-dev.txt`를 설치하지 않은 PC에서는 건너뛴다.
+
 각 단계에서 왜 그렇게 했는지는 `back- docs/impl/` 아래 노트에 적어 뒀다.
 
 ## 지금 동작하는 화면
