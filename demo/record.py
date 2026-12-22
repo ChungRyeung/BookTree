@@ -12,6 +12,10 @@ OUT = sys.argv[1]
 B = 'http://127.0.0.1:8000'
 PW = 'booktree-demo-1'  # seed_demo.py의 DEMO_PASSWORD
 SENDER, FRIEND, FRIEND_NICK = 'demo_elf', 'demo_rudolph', '루돌프'
+# 영상에 담을 책: 발췌문이 있는 책이어야 AI가 책 속 원문을 골라 준다 (data/excerpts_public_domain.json).
+# 책 뽑기는 그대로 무작위다. 이 책이 나올 때까지 녹화를 멈춘 채 다시 뽑고, 나온 장면만 쓴다.
+PICK = '하늘과 바람과 별과 시'
+MAX_DRAWS = 200
 
 CURSOR_JS = """
 (() => {
@@ -66,7 +70,7 @@ def main():
         ctx2, pg2 = logged_in(FRIEND)
         ctx, pg1 = logged_in(SENDER)
         frames = []
-        state = {'pg': pg1, 'cdp': None}
+        state = {'pg': pg1, 'cdp': None, 'paused': False, 'shift': 0.0}
 
         def record(page):
             if state['cdp']:
@@ -75,7 +79,8 @@ def main():
             cdp = page.context.new_cdp_session(page)
 
             def on_frame(ev):
-                frames.append((ev['metadata']['timestamp'], ev['data']))
+                if not state['paused']:
+                    frames.append((ev['metadata']['timestamp'] - state['shift'], ev['data']))
                 try:
                     cdp.send('Page.screencastFrameAck', {'sessionId': ev['sessionId']})
                 except Exception:
@@ -90,8 +95,11 @@ def main():
         pg1.wait_for_timeout(300)
         t0 = time.time()
 
+        def now():
+            return time.time() - state['shift'] - t0
+
         def cap(title, sub='', who=''):
-            caps.append({'t': round(time.time() - t0, 2), 'title': title, 'sub': sub, 'who': who})
+            caps.append({'t': round(now(), 2), 'title': title, 'sub': sub, 'who': who})
 
         def wait(ms):
             state['pg'].wait_for_timeout(ms)
@@ -125,8 +133,25 @@ def main():
         wait(200)
         cap('올해 고마웠던 친구에게', f'말로 하긴 쑥스러운 마음,\n{FRIEND_NICK}의 트리에 책 한 권으로 걸어 볼까요?', '요정의 화면')
         wait(3800)
-        click('a.btn-accent:has-text("책 뽑고")')
+        # 버튼을 누르는 순간 녹화를 멈추고, PICK이 나올 때까지 다시 뽑은 뒤 이어서 녹화한다.
+        # 커서가 버튼으로 가는 모습까지 찍고, 누르기 직전에 멈춘다.
+        hover('a.btn-accent:has-text("책 뽑고")', 350)
+        state['paused'] = True
+        cut = time.time()
+        pg1.locator('a.btn-accent:has-text("책 뽑고")').first.click()
         pg1.wait_for_load_state()
+        for draws in range(1, MAX_DRAWS + 1):
+            if pg1.locator('h2.display').first.inner_text().strip() == PICK:
+                break
+            pg1.goto(B + '/trees/' + FRIEND + '/draw/')
+        else:
+            raise SystemExit(f'{MAX_DRAWS}번 뽑아도 {PICK}이 안 나왔어요')
+        print('draws', draws)
+        pg1.wait_for_timeout(400)
+        state['shift'] += time.time() - cut
+        state['paused'] = False
+        # 화면이 바뀌지 않으면 새 프레임이 오지 않으므로, 커서를 살짝 움직여 다시 그리게 한다.
+        pg1.mouse.move(200, 600, steps=6)
 
         # 3. 책 뽑기
         cap('어떤 책이 나올까요?', '무작위로 뽑힌 한 권이\n오늘 친구에게 건넬 선물이 돼요', '요정의 화면')
@@ -180,7 +205,7 @@ def main():
         cap('BookTree', '책 한 권으로 전하는\n크리스마스 마음', '')
         wait(3200)
 
-        dur = round(time.time() - t0, 2)
+        dur = round(now(), 2)
         state['cdp'].send('Page.stopScreencast')
         ctx.close()
         ctx2.close()
@@ -189,6 +214,8 @@ def main():
         os.makedirs(OUT + '/frames', exist_ok=True)
         lines = []
         kept = sorted((ts - t0, d) for ts, d in frames if ts - t0 >= 0)
+        # 첫 화면이 그대로 멈춰 있으면 프레임이 늦게 온다. 첫 프레임을 0초부터 보여 줘서 자막과 맞춘다.
+        kept[0] = (0.0, kept[0][1])
         for i, (t, d) in enumerate(kept):
             name = f'frames/{i:05d}.jpg'
             with open(f'{OUT}/{name}', 'wb') as f:
