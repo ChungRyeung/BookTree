@@ -241,6 +241,24 @@ class QuoteRecommendTests(TestCase):
         res = self.post(llm_reply('발췌문에 없는 문장', '두 번째 발췌문이었다.', '두 번째 발췌문이다.'))
         self.assertEqual([q['text'] for q in res.json()['quotes']], ['두 번째 발췌문이다.'])
 
+    def test_quote_mark_differences_do_not_break_matching(self):
+        """원문의 " 를 “ ”로, ` 를 '로 바꿔 써도 같은 문장으로 보고, 원문 표기대로 돌려준다."""
+        Excerpt.objects.create(book=self.book, order=3, content='"난 감자 안 먹는다. 너나 먹어라."')
+        Excerpt.objects.create(book=self.book, order=4, content="그때에 내 말이 `잊었노라'")
+        res = self.post(llm_reply('“난 감자 안 먹는다. 너나 먹어라.”', "그때에 내 말이 '잊었노라'", '“고쳐 쓴 감자 문장”'))
+        self.assertEqual([q['text'] for q in res.json()['quotes']],
+                         ['"난 감자 안 먹는다. 너나 먹어라."', "그때에 내 말이 `잊었노라'"])
+
+    def test_extra_outer_quote_marks_are_ignored(self):
+        """원문에 없는 따옴표로 감싸 와도 원문 표기(따옴표 없이)로 돌려준다."""
+        res = self.post(llm_reply('“두 번째 발췌문이다.”'))
+        self.assertEqual([q['text'] for q in res.json()['quotes']], ['두 번째 발췌문이다.'])
+
+    def test_same_quote_with_different_marks_counted_once(self):
+        Excerpt.objects.create(book=self.book, order=3, content='"너나 먹어라."')
+        res = self.post(llm_reply('"너나 먹어라."', '“너나 먹어라.”'))
+        self.assertEqual(len(res.json()['quotes']), 1)
+
     def test_line_breaks_do_not_break_matching(self):
         res = self.post(llm_reply('첫 번째 발췌문이다. 둘째 줄도 있다.'))
         self.assertEqual(len(res.json()['quotes']), 1)
