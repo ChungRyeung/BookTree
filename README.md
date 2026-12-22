@@ -67,6 +67,20 @@ python manage.py load_excerpts data/excerpts_public_domain.json
 
 도서 fixture에 이 5권이 추가되었습니다(pk 25~29). 이미 DB가 있으면 `loaddata books`를 다시 돌리기보다 admin에서 넣거나 새 DB로 시작하는 편이 안전합니다. fixture를 다시 넣으면 `fetch_covers`로 채운 ISBN·표지 주소가 지워집니다.
 
+### 표지
+
+`.env`에 `NL_API_KEY`(국립중앙도서관)를 넣고 실행하면 ISBN과 표지를 찾고, 화면에 쓸 작은 표지를 `media/covers/thumbs/`에 만듭니다.
+
+```powershell
+python manage.py fetch_covers
+```
+
+이미 표지 주소가 있거나 admin에서 표지를 올렸다면 작은 표지만 만듭니다.
+
+```powershell
+python manage.py make_thumbnails
+```
+
 ### 테스트
 
 ```powershell

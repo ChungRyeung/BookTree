@@ -1,3 +1,5 @@
+import hashlib
+
 from django.conf import settings
 from django.core.validators import RegexValidator
 from django.db import models
@@ -29,8 +31,10 @@ class Book(models.Model):
         validators=[RegexValidator(r'^\d{13}$', 'ISBN은 숫자 13자리로 적어 주세요.')],
     )
     cover = models.ImageField(upload_to='covers/', blank=True, null=True)  # 직접 올린 표지 (우선)
-    # 국립중앙도서관 API가 주는 표지 주소. 이미지는 내려받지 않고 주소만 둔다.
+    # 국립중앙도서관 API가 주는 표지 주소
     cover_url = models.URLField(max_length=500, blank=True, default='')
+    # 화면에 쓰는 작은 표지. 원본이 3MB까지 나가서 make_thumbnails 명령이 줄여 둔다.
+    thumb = models.ImageField(upload_to='covers/thumbs/', blank=True, default='', editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     objects = BookQuerySet.as_manager()
@@ -43,6 +47,27 @@ class Book(models.Model):
 
     def __str__(self):
         return self.title
+
+    @property
+    def cover_source(self):
+        """원본 표지: 직접 올린 파일 이름 또는 외부 주소. 없으면 ''."""
+        return self.cover.name if self.cover else self.cover_url
+
+    @property
+    def thumb_key(self):
+        """작은 표지 파일 이름에 넣는 값. 원본이 바뀌면 달라진다."""
+        return hashlib.sha256(self.cover_source.encode()).hexdigest()[:12]
+
+    @property
+    def has_fresh_thumb(self):
+        return bool(self.thumb and self.cover_source and self.thumb_key in self.thumb.name)
+
+    @property
+    def cover_src(self):
+        """화면에 쓸 표지 주소. 작은 표지가 없거나 원본이 바뀌었으면 원본을 쓴다."""
+        if self.has_fresh_thumb:
+            return self.thumb.url
+        return self.cover.url if self.cover else self.cover_url
 
 
 class Review(models.Model):

@@ -1,3 +1,4 @@
+import io
 import json
 import tempfile
 from datetime import timedelta
@@ -5,12 +6,14 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
+from django.core.files.base import ContentFile
 from django.core.management import CommandError, call_command
 from django.db import IntegrityError
 from django.db.models import ProtectedError
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 from django.urls import reverse
+from PIL import Image
 
 from accounts.models import User
 from rollingpaper.models import Message
@@ -546,6 +549,7 @@ class FetchCoversTests(TestCase):
         out = StringIO()
         with patch('books.covers.get_json', side_effect=fake_get_json), \
                 patch('books.covers.cover_ok', side_effect=lambda url: 'placeholder' not in url), \
+                patch('books.covers.make_thumb') as self.make_thumb, \
                 patch('books.management.commands.fetch_covers.PAUSE', 0):
             call_command('fetch_covers', *args, stdout=out)
         self.book.refresh_from_db()
@@ -679,3 +683,90 @@ class FetchCoversTests(TestCase):
         self.client.force_login(user)
         res = self.client.get(reverse('books:detail', args=[self.book.pk]))
         self.assertContains(res, 'src="https://nl.example/cover.jpg"')
+
+    def test_makes_thumbnail_only_when_saving_a_cover(self):
+        self.run_cmd([{'docs': [self.nl_doc()]}], '--dry-run')
+        self.make_thumb.assert_not_called()
+        self.run_cmd([{'docs': [self.nl_doc()]}])
+        self.make_thumb.assert_called_once()
+
+
+class ThumbnailTests(TestCase):
+    """작은 표지. 내려받기는 covers.download를 바꿔 끼운다."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        settings = override_settings(MEDIA_ROOT=tmp.name)
+        settings.enable()
+        self.addCleanup(settings.disable)
+        self.media = Path(tmp.name)
+        self.book = Book.objects.create(title='모모', author='미하엘 엔데', publisher='비룡소',
+                                        cover_url='https://nl.example/a.jpg')
+
+    @staticmethod
+    def image(size=(1600, 2400), mode='RGB', fmt='JPEG'):
+        out = io.BytesIO()
+        Image.new(mode, size).save(out, fmt)
+        return out.getvalue()
+
+    def run_cmd(self, *args, data=None, error=None):
+        out = StringIO()
+        with patch('books.covers.download', return_value=data or self.image(), side_effect=error) as self.download:
+            call_command('make_thumbnails', *args, stdout=out)
+        self.book.refresh_from_db()
+        return out.getvalue()
+
+    def files(self):
+        return [p for p in self.media.rglob('*') if p.is_file()]
+
+    def test_shrinks_and_is_used_on_page(self):
+        self.assertEqual(self.book.cover_src, 'https://nl.example/a.jpg')
+        self.run_cmd()
+        with Image.open(self.book.thumb.path) as image:
+            self.assertEqual((image.format, image.size), ('JPEG', (400, 600)))
+        self.client.force_login(User.objects.create_user('reader', password='pw-12345678', nickname='독자'))
+        res = self.client.get(reverse('books:detail', args=[self.book.pk]))
+        self.assertContains(res, f'src="{self.book.thumb.url}"')
+        self.assertNotContains(res, 'nl.example')
+
+    def test_small_transparent_png_is_not_enlarged_and_gets_white_background(self):
+        self.run_cmd(data=self.image((120, 172), 'RGBA', 'PNG'))
+        with Image.open(self.book.thumb.path) as image:
+            self.assertEqual(image.size, (120, 172))
+            self.assertGreater(min(image.getpixel((5, 5))), 250)
+
+    def test_second_run_skips_and_force_remakes(self):
+        self.run_cmd()
+        self.run_cmd()
+        self.download.assert_not_called()
+        self.run_cmd('--force')
+        self.download.assert_called_once()
+        self.assertEqual(len(self.files()), 1)
+
+    def test_changed_cover_uses_original_until_remade(self):
+        self.run_cmd()
+        self.book.cover_url = 'https://nl.example/b.jpg'
+        self.book.save()
+        self.assertEqual(self.book.cover_src, 'https://nl.example/b.jpg')
+        self.run_cmd()
+        self.assertEqual(self.book.cover_src, self.book.thumb.url)
+        self.assertEqual(len(self.files()), 1)  # 예전 파일은 지운다
+
+    def test_removed_cover_shows_blank_cover(self):
+        self.run_cmd()
+        self.book.cover_url = ''
+        self.assertEqual(self.book.cover_src, '')
+
+    def test_uploaded_cover_is_preferred(self):
+        self.book.cover.save('mine.png', ContentFile(self.image((800, 1200), fmt='PNG')))
+        self.run_cmd()
+        self.download.assert_not_called()
+        self.assertEqual(self.book.cover_src, self.book.thumb.url)
+
+    def test_failure_keeps_original(self):
+        other = Book.objects.create(title='a', author='b', publisher='c', cover_url='https://nl.example/c.jpg')
+        out = self.run_cmd(error=[covers.ThumbnailError('내려받기 실패'), b'not an image'])
+        self.assertIn('실패 2권', out)
+        self.assertEqual(self.book.cover_src, 'https://nl.example/a.jpg')
+        self.assertFalse(other.thumb)
