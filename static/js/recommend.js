@@ -12,6 +12,8 @@ if (recommendButton) {
   const selectQuote = (button, text) => {
     quoteInput.value = text;
     quoteInput.dispatchEvent(new Event('input'));
+    // 문장을 골랐으면 형식은 '문장 인용'이다
+    document.querySelector('[name="kind"][value="QUOTE"]').checked = true;
     list.querySelector('.is-selected')?.classList.remove('is-selected');
     button.classList.add('is-selected');
   };

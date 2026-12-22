@@ -113,10 +113,10 @@ class BrowserFlowTests(StaticLiveServerTestCase):
         expect(sender.get_by_role('heading', name='데미안')).to_be_visible()
         sender.get_by_role('link', name='이 책으로 쓰기').click()
 
-        self.choose_kind(sender, '문장 인용')
         sender.get_by_role('button', name='AI 추천 문장 받기').click()
         sender.get_by_role('button', name=QUOTES[1]).click()
         expect(sender.get_by_label('인용할 문장')).to_have_value(QUOTES[1])
+        expect(sender.get_by_label('문장 인용')).to_be_checked()  # 형식을 따로 고르지 않아도 된다
         sender.get_by_label('메시지', exact=True).fill('올해 고마웠어')
         sender.locator('.ornament-option:has(input)').nth(1).click()
         sender.get_by_role('button', name='트리에 걸기').click()
