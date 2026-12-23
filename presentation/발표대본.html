@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BookTree 발표 대본</title>
+<meta name="claude:search" content="BookTree 최종 발표를 연습하는 페이지. 슬라이드 9장의 대본을 읽으며 시간을 재고, 예상 질문은 답을 가린 채 연습한다. 초록 바탕에 전구 줄로 진행 상황을 보여 준다. 발표 스크립트, 리허설 타이머, 예상 질문 카드.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1a14);--ink:light-dark(#17251d,#eaf2ec);--soft:light-dark(#51645a,#a9bcb0);--mint:light-dark(#e4efe7,#193326);--line:light-dark(#cfdfd4,#2c4a3a);--green:light-dark(#1f4a35,#8fd0a8);--red:light-dark(#b5322b,#ff9a8f);--pine:#1f4a35;--gold:#f0bd4c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:96px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Noto Sans KR","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2{font-family:"Gowun Batang","Batang",serif;line-height:1.15;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(28px,4.4vw,38px)}h3{font-size:19px;line-height:1.4;margin:0}p{margin:0}
+.band{padding:clamp(30px,5vw,60px) max(5vw,16px)}.band>*{max-width:1080px;margin-inline:auto}
+button{font:inherit;font-weight:700;min-height:44px;border:0;border-radius:10px;padding:8px 16px;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hero{background:var(--pine);color:#fff;padding-bottom:34px}
+.hero p{color:#d3e5d9;margin-top:12px}
+.wire{position:relative;margin-top:26px}
+.wire svg{position:absolute;inset:0;width:100%;height:92px;overflow:visible}
+.wire ol{position:relative;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));list-style:none;margin:0;padding:0;height:150px}
+.wire button{width:100%;min-height:96px;padding:0;background:none;color:#fff;font-size:14px;line-height:1.2}
+.wire i{display:block;width:clamp(20px,4vw,34px);height:clamp(28px,5.4vw,46px);margin:0 auto 8px;border-radius:45% 45% 50% 50%/35% 35% 65% 65%;background:#3f6b54;border-top:7px solid #0f2b1d}
+.wire .done i{background:#c98f2b}.wire .on i{background:var(--gold);box-shadow:0 0 26px 6px #f0bd4c88}
+.wire .on b{color:var(--gold)}.wire b{display:block}
+.bar{position:sticky;top:0;z-index:2;background:#143526;color:#fff;padding:10px max(5vw,16px)}
+.bar>div{max-width:1080px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+#clock{font-size:30px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+#state{flex:1 1 130px;font-size:14px;color:#d3e5d9;line-height:1.4}
+.bar button{background:#2d6549;color:#fff}.bar #go{background:var(--gold);color:#17251d;min-width:76px}
+.bar.over{background:#8f231d}
+.slides{list-style:none;padding:0;margin-top:26px}
+.slides li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 28px;padding:24px;border-top:1px solid var(--line)}
+.slides li.on{background:var(--mint);border-radius:14px;border-color:transparent}
+.slides .n{color:var(--green);font-weight:700}.slides .n span{display:block;font-size:15px;font-weight:500;color:var(--soft)}
+.say p{font-size:20px;line-height:1.75;margin-top:10px;max-width:36em}
+.say small{display:block;margin-top:12px;font-size:15px;color:var(--red)}
+.qa{background:var(--mint)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.tools button{background:var(--bg);color:var(--ink);border:1px solid var(--line)}.tools button[aria-pressed=true]{background:var(--pine);color:#fff}
+.qa h3{color:var(--green);margin:32px 0 8px}
+details{background:var(--bg);border-radius:12px;margin-top:8px}
+summary{cursor:pointer;padding:14px 18px;font-weight:700;min-height:44px}
+summary em{font-style:normal;font-size:14px;color:var(--red);margin-left:8px;white-space:nowrap}
+details.hit{outline:3px solid var(--gold)}
+.ans{padding:0 18px 16px;max-width:44em}.ans code{display:block;margin-top:8px;font-size:14px;color:var(--soft)}
+.ans label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--soft);cursor:pointer}
+input{width:20px;height:20px;accent-color:#b5322b;flex:none}
+.check{list-style:none;padding:0;margin-top:20px;columns:2;column-gap:40px}
+.check label{display:flex;gap:12px;align-items:flex-start;padding:10px 0;cursor:pointer;break-inside:avoid}.check input{margin-top:5px}
+.check input:checked+span{color:var(--soft);text-decoration:line-through}
+#none{margin-top:20px}
+@media(max-width:640px){html{scroll-padding-top:136px}.slides li{grid-template-columns:minmax(0,1fr);padding:20px 14px;margin-inline:-14px}.slides .n span{display:inline;margin-left:8px}.check{columns:1}.wire ol{height:130px}.wire button{font-size:13px}.bar button{padding-inline:12px}.say p{font-size:19px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="band hero">
+  <h1>BookTree 발표 대본</h1>
+  <p>목표는 4분 50초예요. 10분을 넘으면 중단되니, 막혀도 다음 장으로 넘어가세요.</p>
+  <div class="wire"><svg viewBox="0 0 900 92" preserveAspectRatio="none" aria-hidden="true"><path id="cord" fill="none" stroke="#0f2b1d" stroke-width="4" vector-effect="non-scaling-stroke"/></svg><ol id="bulbs"></ol></div>
+</header>
+<div class="bar" id="bar"><div>
+  <span id="clock" role="timer">0:00</span><span id="state">시작을 누르면 시간을 재요</span>
+  <button id="go">시작</button><button id="prev">이전</button><button id="next">다음 장</button><button id="reset">처음부터</button>
+</div></div>
+<main>
+<section class="band"><h2>말할 내용</h2><ol class="slides" id="slides"></ol></section>
+<section class="band qa"><h2>예상 질문</h2>
+  <p style="margin-top:12px">질문을 보고 먼저 소리 내어 답한 뒤, 눌러서 답을 확인하세요. “주의”는 다 막았다고 말하면 틀리는 질문이에요.</p>
+  <div class="tools"><button id="pick">아무 질문이나 하나</button><button id="all">답 모두 펼치기</button><button id="hard" aria-pressed="false">다시 볼 질문만</button></div>
+  <p id="none" hidden>다시 볼 질문으로 표시한 것이 없어요.</p>
+  <div id="qs"></div>
+</section>
+<section class="band"><h2>발표 전에 확인할 것</h2><ul class="check" id="check"></ul></section>
+</main>
+<script>{
+const $=i=>document.getElementById(i);
+const S=[
+["표지",10,["안녕하세요. 책 한 권으로 친구에게 마음을 전하는 크리스마스 롤링페이퍼, BookTree입니다."]],
+["초기 구상",25,["처음 구상한 기능은 모두 완료했고, 두 가지를 더했습니다.","어떤 문장을 인용할지 고르기 어려워서 AI 문장 추천을 넣었고, 유저 피드백을 받아 책을 직접 골라 보내는 기능을 추가했습니다."]],
+["요구사항",20,["저희가 작성한 요구사항 명세서 기준으로, 기능 14개를 모두 구현했습니다. 명세서에 없던 AI 추천도 추가했습니다."]],
+["테스트와 에러",45,["자동 테스트 218개를 통과했고, 그중 13개는 실제 브라우저로 메시지 보내기부터 답장까지 확인합니다.","해결한 에러는 AI가 고른 진짜 책 문장이 버려지던 문제입니다. 따옴표 모양이 달랐던 것이 원인이라, 모양을 맞춰 비교하게 고쳤습니다.","남은 에러는 메시지를 지운 뒤 휴대폰의 뒤로 가기를 누르면 “찾는 페이지가 없어요”가 나오는 것입니다. 지운 메시지 화면이 방문 기록에 남아서 생기고, 데이터에는 영향이 없습니다."]],
+["영상",60,["친구에게 책 한 권과 함께 마음을 전하는 과정입니다."],"영상을 눌러 재생하고, 끝날 때까지 말하지 않아요. 53초이고 소리는 없어요."],
+["AI 기능",35,["메시지를 쓸 때 AI가 책 속 문장을 추천합니다. AI가 지어낸 문장이 나가지 않도록 서버가 책 원문과 대조하고, 없는 문장은 제외합니다.","모델 6개를 같은 조건으로 비교했고, 원문과 다른 문장이 없었던 두 모델 중 더 빠른 Claude Haiku 5.5를 골랐습니다."]],
+["AI 도구",20,["백엔드 코드의 약 60%를 Claude Code로 썼습니다. 추가 기능 코드와 테스트를 주로 맡겼습니다.","넣을 기능을 정하고 AI 모델을 고르는 일, 결과 확인은 직접 했습니다. 기본 기능도 약 3분의 2는 직접 구현했습니다."]],
+["팀워크",35,["ChungRyeung은 요구사항, 화면 설계, 프론트엔드를 맡았고, hohy9898은 DB, 백엔드, AI 기능, 테스트를 맡았습니다.","이슈와 PR로 할 일을 나눈 점이 좋았습니다. 다만 작은 일에도 브랜치를 새로 만들어 관리할 것이 많아졌습니다. 2학기에는 브랜치를 나누는 기준을 먼저 정하겠습니다."],"팀원과 내용을 확인한 뒤 말하세요."],
+["직접 구현",40,["첫째, AI는 책에 없는 문장을 지어낼 수 있습니다. 그래서 책 원문과 대조하고, 없으면 버립니다.","둘째, 구매 버튼을 동시에 두 번 누를 수 있습니다. 포인트가 충분한지 확인하는 일과 차감을 한 번에 처리해서 잔액보다 많이 쓸 수 없습니다.","감사합니다."]]];
+const Q=[
+["AI 기능",[
+["왜 AI를 넣었나요?","어떤 문장을 인용할지 고르기 어려워서, 메시지를 쓰는 부담을 줄이려고 넣었습니다."],
+["AI가 없는 문장을 지어내면요?","저장해 둔 책 발췌문에 실제로 있는 문장만 보여 줍니다. 공백과 따옴표 모양만 맞춰서 비교하고, 없으면 버립니다.","books/quotes.py · verify_quotes"],
+["지어내지 말라고 지시하면 되지 않나요?","그렇게 지시했지만, 시험해 보니 낱말을 고쳐 쓴 문장이 나왔습니다. 그래서 서버에서 한 번 더 확인합니다."],
+["메시지의 인용문은 모두 진짜인가요?","아니요. 확인하는 것은 발췌문에서 고른 AI 추천 문장입니다. 사용자가 직접 입력한 인용문은 확인하지 않습니다.","",1],
+["발췌문이 없는 책은요?","AI가 책 정보를 보고 새 문장을 쓰고, 화면에 AI가 쓴 문장이라고 표시합니다. 책 속 문장이라고 하지 않습니다."],
+["책 문장의 저작권은요?","저작권이 끝난 작품 9권에서 38개를 골라 위키문헌 원문으로 넣었습니다."],
+["왜 Claude Haiku 5.5인가요?","시험에서 원문과 다른 문장이 0개였던 모델은 Haiku와 Sonnet이었습니다. Haiku가 평균 2.3초, Sonnet이 3.7초라서 더 빠른 쪽을 골랐습니다."],
+["10번 시험으로 충분한가요?","큰 차이만 확인한 것입니다. 책 5권을 2번씩 시험했고, 1920~30년대 작품뿐이라는 한계가 있습니다.","",1],
+["AI가 응답하지 않으면요?","10초가 지나면 멈추고 안내합니다. 추천 없이도 메시지를 직접 써서 보낼 수 있고, 이 상황도 브라우저 테스트로 확인했습니다."]]],
+["테스트와 에러",[
+["테스트 218개는 어떤 테스트인가요?","205개는 기능과 권한을 하나씩 확인하고, 13개는 실제 브라우저를 띄워 사용자처럼 눌러 봅니다."],
+["모두 통과했는데 왜 에러가 있나요?","테스트는 정해 둔 상황만 확인합니다. 이 에러는 따로 눌러 보다가 찾았습니다.","",1],
+["남은 에러는 어떻게 고칠 건가요?","저장 화면의 같은 문제는 이미 고쳤습니다. 저장을 JavaScript로 보내고 location.replace로 이동해서 방문 기록에 남지 않게 했습니다. 삭제에도 같은 방법을 쓰면 됩니다. 이 수정은 Claude Code로 했습니다.","static/js/save_form.js"],
+["기억에 남는 문제 해결은요?","AI를 처음 연결했을 때 401 인증 오류가 났습니다. 같은 키로 직접 요청해 비교해 보니, 라이브러리가 키를 보내는 헤더가 서버가 받는 헤더와 달랐습니다. x-api-key 헤더를 직접 지정해 해결했습니다.","back- docs/impl/CR-001-3_llm.md"]]],
+["포인트와 권한",[
+["구매 버튼을 두 번 누르면요?","“포인트가 가격 이상일 때만 깎기”를 DB 명령(UPDATE) 하나로 실행합니다. 같은 아이템을 두 번 사려고 하면 중복 금지 규칙에 걸리고 차감도 취소됩니다.","shop/services.py · purchase"],
+["트랜잭션만 쓰면 막히나요?","그것만으로는 부족합니다. 조건이 붙은 UPDATE가 잔액을 지키고, 트랜잭션은 중간에 실패했을 때 모두 되돌리는 역할입니다.","",1],
+["동시에 요청을 보내 봤나요?","아니요. 보유 확인을 통과한 상황을 테스트로 만들어 차감이 취소되는 것을 확인했습니다. 실제 동시 요청 시험은 하지 않았습니다.","",1],
+["주소의 번호를 바꾸면 남의 메시지가 보이나요?","쓴 사람도 받은 사람도 아니면 서버가 403으로 막습니다. 수정과 삭제는 쓴 사람만 할 수 있습니다.","rollingpaper/views.py · message_detail"]]],
+["AI 도구와 팀워크",[
+["60%의 기준은 무엇인가요?","제가 올린 코드 4,376줄 기준입니다. 초기 구현 2,668줄의 약 3분의 1과 12월 21일 이후에 쓴 1,708줄을 더하면 약 2,600줄입니다. 3분의 1은 어림한 값입니다."],
+["그럼 직접 한 일은 무엇인가요?","넣을 기능을 정하고, AI 모델을 고르고, 결과를 확인해 머지했습니다. 기본 기능은 약 3분의 2를 직접 구현했습니다."],
+["커밋이 왜 한쪽에 몰렸나요?","프론트 작업은 큰 커밋 하나로 올라갔고, 요구사항과 화면 설계는 커밋 수에 잘 드러나지 않습니다."],
+["hohy9898과 bang은 다른 사람인가요?","같은 사람입니다. 중간에 Git 이름 설정이 바뀌어 두 이름으로 남았습니다."],
+["배포했나요?","아직 하지 않았고 로컬에서 시연합니다. 배포하려면 비밀 키, 데이터베이스, 정적 파일 설정을 운영용으로 바꿔야 합니다."]]],
+["모르는 질문이 나오면",[
+["답을 모르겠을 때","“그 부분은 확인해 보지 못했습니다. 제가 아는 데까지 말씀드리면…”이라고 하고, 아는 만큼만 답합니다."]]]];
+const C=["팀워크 내용을 팀원과 확인했다","발표할 PC에서 PPT를 열고 영상이 재생되는지 봤다","실제 휴대폰에서 메시지를 보낸 뒤 뒤로 가기를 눌러 봤다","소리 내어 읽고 5분 안팎인지 쟀다","SSAFY가 나눠 준 명세서가 따로 있는지 확인했다","AI 추천을 넣은 이유가 팀에서 정한 이유와 같다","주의 질문 5개에 답을 보지 않고 답했다","최종 PPT 파일만 챙겼다"];
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch{return{}}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const f=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+const len=s=>s<60?`${s}초`:'1분';
+const Y=[14,34,40,26,14,34,40,26,14];
+$('cord').setAttribute('d','M0 4'+Y.map((y,i)=>{const x=50+i*100,p=i?Y[i-1]:4,m=i?x-50:25;return` C${m} ${p} ${m} ${y} ${x} ${y}`}).join('')+' C875 14 875 4 900 4');
+$('bulbs').innerHTML=S.map(([t,s],i)=>`<li><button style="transform:translateY(${Y[i]}px)" data-i="${i}" aria-label="${i+1}쪽 ${t}"><i></i><b>${i+1}</b>${len(s)}</button></li>`).join('');
+$('slides').innerHTML=S.map(([t,s,p,n],i)=>`<li id="s${i+1}"><div class="n">${i+1}쪽<span>${len(s)}</span></div><div class="say"><h3>${t}</h3>${p.map(x=>`<p>${x}</p>`).join('')}${n?`<small>${n}</small>`:''}</div></li>`).join('');
+let cur=0,base=0,t0=0,run=false,entered=0;
+const now=()=>base+(run?(performance.now()-t0)/1000:0),due=i=>S.slice(0,i).reduce((a,x)=>a+x[1],0);
+const tick=()=>{const e=now();$('clock').textContent=f(e);$('bar').classList.toggle('over',e>=600);
+ if(!e)return $('state').textContent='시작을 누르면 시간을 재요';
+ const left=Math.round(S[cur][1]-(e-entered)),d=Math.round(e-due(cur)-S[cur][1]);
+ $('state').textContent=e>=600?'10분이 지났어요. 마무리하세요':`${cur+1}쪽 ${S[cur][0]} · `+(left>=0?`${left}초 남음`:`${-left}초 넘김`)+(d>5?` · 전체 ${d}초 늦음`:'')};
+const mark=()=>[...$('bulbs').children].forEach((b,i)=>{b.className=i===cur?'on':i<cur?'done':'';$('s'+(i+1)).classList.toggle('on',i===cur)});
+const goTo=(i,scroll=true)=>{cur=Math.max(0,Math.min(8,i));entered=now();mark();tick();if(scroll)$('s'+(cur+1)).scrollIntoView({block:'start'})};
+const toggle=()=>{if(run){base=now();run=false}else{t0=performance.now();run=true}$('go').textContent=run?'멈춤':base?'계속':'시작';tick()};
+$('go').onclick=toggle;$('prev').onclick=()=>goTo(cur-1);
+$('next').onclick=()=>{if(cur===8){if(run)toggle();$('state').textContent=`끝! ${f(now())} 걸렸어요 (목표 4:50)`}else goTo(cur+1)};
+$('reset').onclick=()=>{run=false;base=0;$('go').textContent='시작';goTo(0,false);scrollTo(0,0)};
+$('bulbs').onclick=e=>{const b=e.target.closest('button');if(b)goTo(+b.dataset.i)};
+addEventListener('keydown',e=>{if(e.target.closest('button,input,summary')&&e.key===' ')return;if(e.key===' '){e.preventDefault();toggle()}else if(e.key==='ArrowRight')$('next').click();else if(e.key==='ArrowLeft')$('prev').click()});
+setInterval(()=>run&&tick(),250);mark();
+const hard=load('bt-hard'),done=load('bt-check');
+$('qs').innerHTML=Q.map(([g,l])=>`<div class="g"><h3>${g}</h3>${l.map(([q,a,c,w])=>`<details><summary>${q}${w?'<em>주의</em>':''}</summary><div class="ans"><p>${a}</p>${c?`<code>${c}</code>`:''}<label><input type="checkbox" data-q="${q}" ${hard[q]?'checked':''}>다시 볼 질문으로 표시</label></div></details>`).join('')}</div>`).join('');
+const D=[...document.querySelectorAll('details')],isHard=d=>hard[d.querySelector('input').dataset.q];
+const filter=()=>{const on=$('hard').getAttribute('aria-pressed')==='true';D.forEach(d=>d.hidden=on&&!isHard(d));document.querySelectorAll('.g').forEach(g=>g.hidden=![...g.querySelectorAll('details')].some(d=>!d.hidden));$('none').hidden=D.some(d=>!d.hidden)};
+$('qs').onchange=e=>{hard[e.target.dataset.q]=e.target.checked;save('bt-hard',hard)};
+$('hard').onclick=()=>{$('hard').setAttribute('aria-pressed',$('hard').getAttribute('aria-pressed')!=='true');filter()};
+$('all').onclick=()=>{const o=D.some(d=>!d.open);D.forEach(d=>d.open=o);$('all').textContent=o?'답 모두 가리기':'답 모두 펼치기'};
+let last;$('pick').onclick=()=>{const v=D.filter(d=>!d.hidden&&d!==last);if(!v.length)return;D.forEach(d=>{d.open=false;d.classList.remove('hit')});$('all').textContent='답 모두 펼치기';last=v[Math.floor(Math.random()*v.length)];last.classList.add('hit');last.scrollIntoView({block:'center'})};
+$('check').innerHTML=C.map((c,i)=>`<li><label><input type="checkbox" id="c${i}" ${done[c]?'checked':''}><span>${c}</span></label></li>`).join('');
+$('check').onchange=e=>{done[C[+e.target.id.slice(1)]]=e.target.checked;save('bt-check',done)};
+}</script>
+</body>
+</html>
