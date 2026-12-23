@@ -9,7 +9,10 @@ from django.db import IntegrityError
 from django.db.models import F, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
+
+from config.navigation import came_from
 
 from . import quotes
 from .forms import ReviewForm
@@ -61,6 +64,12 @@ def book_detail(request, pk):
         'my_review': my_review,
         'reviews': reviews,
     }
+    # 리뷰를 쓰거나 고치거나(폼) 지운(이 화면) 뒤에는 책장으로 돌아간다.
+    done_from = [reverse('books:review_create', args=[pk]), request.path]
+    if my_review:
+        done_from.append(reverse('books:review_update', args=[my_review.pk]))
+    if came_from(request, *done_from):
+        context['back_url'] = reverse('books:list')
     return render(request, 'books/book_detail.html', context)
 
 

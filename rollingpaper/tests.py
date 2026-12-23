@@ -297,6 +297,15 @@ class MessageUpdateDeleteTests(RollingPaperTestBase):
         self.msg.refresh_from_db()
         self.assertEqual(self.msg.content, '고침')
 
+    def test_back_after_edit_goes_to_tree_not_form(self):
+        detail = reverse('rollingpaper:detail', args=[self.msg.pk])
+        back = f'href="{reverse("rollingpaper:tree", args=[self.friend.username])}" aria-label="뒤로 가기"'
+        update = 'http://testserver' + reverse('rollingpaper:update', args=[self.msg.pk])
+        self.assertContains(self.client.get(detail, headers={'referer': update}), back)
+        res = self.client.get(detail)  # 평소에는 이전 화면으로
+        self.assertNotContains(res, back)
+        self.assertContains(res, 'history.back()')
+
     def test_edit_cannot_change_book(self):
         other = Book.objects.create(title='다른 책', author='누군가', publisher='어딘가')
         self.edit(book=other.pk)

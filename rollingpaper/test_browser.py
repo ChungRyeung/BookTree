@@ -167,6 +167,31 @@ class BrowserFlowTests(StaticLiveServerTestCase):
         self.assertEqual(dialogs, ['beforeunload'] * 2)
         self.assertFalse(Message.objects.exists())
 
+    def test_back_after_editing_skips_the_form(self):
+        message = Message.objects.create(sender=self.sender, receiver=self.receiver, book=self.book,
+                                         kind='RECOMMEND', ornament_id=1, content='처음')
+        page = self.login(self.sender)
+        page.goto(self.path('rollingpaper:tree', 'santa'))
+        page.locator('.ornament').click()
+        page.get_by_role('link', name='수정하기').click()
+        page.get_by_label('메시지', exact=True).fill('고친 글')
+        page.get_by_role('button', name='저장하기').click()
+        expect(page.locator('.letter')).to_contain_text('고친 글')
+        expect(page).to_have_url(self.path('rollingpaper:detail', message.pk))
+        page.get_by_label('뒤로 가기').click()
+        expect(page).to_have_url(self.path('rollingpaper:tree', 'santa'))
+
+    def test_back_after_review_skips_the_form(self):
+        page = self.login(self.sender)
+        page.goto(self.path('books:detail', self.book.pk))
+        page.get_by_role('link', name='리뷰 쓰기').click()
+        page.get_by_label('4점').click()
+        page.get_by_label('리뷰', exact=True).fill('좋았다')
+        page.get_by_role('button', name='리뷰 등록').click()
+        expect(page.get_by_text('좋았다')).to_be_visible()
+        page.get_by_label('뒤로 가기').click()
+        expect(page).to_have_url(self.path('books:list'))
+
     def test_can_send_when_ai_fails(self):
         self.llm.side_effect = quotes.LLMTimeout
         page = self.login(self.sender)
