@@ -4,10 +4,11 @@ from django.core.paginator import Paginator
 from django.db.models import BooleanField, Count, ExpressionWrapper, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.cache import never_cache
 
 from accounts.models import User
 from books.models import Book
-from config.navigation import came_from
+from config.navigation import came_from, redirect_after_save
 
 from .forms import MessageForm
 from .models import Message
@@ -115,7 +116,7 @@ def message_create(request, username, book_id):
             message.reply_to = reply_to
             message.save()
             messages.success(request, '오너먼트를 걸었어요')
-            return redirect('rollingpaper:tree', username=friend.username)
+            return redirect_after_save(request, 'rollingpaper:tree', friend.username)
     else:
         form = MessageForm(user=request.user)
 
@@ -132,6 +133,7 @@ def get_own_message_or_403(request, pk):
     return message
 
 
+@never_cache  # 수정한 뒤 뒤로 와도 고치기 전 글이 보이지 않게
 def message_detail(request, pk):
     """S09 내가 쓴 메시지 / S11 받은 메시지 (FR-05, FR-06, interface.md 3.2)
 
@@ -169,7 +171,7 @@ def message_update(request, pk):
         if form.is_valid():
             form.save()
             messages.success(request, '메시지를 고쳤어요')
-            return redirect('rollingpaper:detail', pk=message.pk)
+            return redirect_after_save(request, 'rollingpaper:detail', message.pk)
     else:
         form = MessageForm(instance=message, user=request.user)
 

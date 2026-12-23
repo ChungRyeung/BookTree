@@ -6,7 +6,7 @@
 {% block header %}{% include 'includes/topbar.html' with title='책 정보' hide_home=True %}{% endblock %}
 
 {% block content %}
-<div class="book-hero">{% include 'includes/cover.html' %}</div>
+<div class="book-hero" data-fresh>{% include 'includes/cover.html' %}</div>
 
 <div class="book-title">
   <h2 class="display">{{ book.title }}</h2>

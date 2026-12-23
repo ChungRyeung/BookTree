@@ -4,13 +4,10 @@ const messageForm = document.getElementById('message-form');
 if (messageForm) {
   const fields = [document.getElementById('id_quote'), document.getElementById('id_content')];
   const initial = fields.map((field) => field.defaultValue);
-  let submitting = false;
 
-  messageForm.addEventListener('submit', () => { submitting = true; });
-  // 뒤로 가기로 이 화면이 되살아나면 다시 확인한다
-  window.addEventListener('pageshow', () => { submitting = false; });
+  // data-sending은 save_form.js가 보내는 동안 붙인다
   window.addEventListener('beforeunload', (event) => {
     const changed = fields.some((field, i) => field.value !== initial[i]);
-    if (changed && !submitting) event.preventDefault();
+    if (changed && !messageForm.hasAttribute('data-sending')) event.preventDefault();
   });
 }

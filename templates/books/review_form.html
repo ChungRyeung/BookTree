@@ -13,7 +13,7 @@
 {% endblock %}
 
 {% block content %}
-<form id="review-form" class="form" method="post">
+<form id="review-form" class="form" method="post" data-save-form>
   {% csrf_token %}
   <div class="book-strip">
     {% include 'includes/cover.html' %}
@@ -46,3 +46,5 @@
   <button class="btn btn-primary" form="review-form">{% if is_edit %}저장하기{% else %}리뷰 등록{% endif %}</button>
 </div>
 {% endblock %}
+
+{% block js %}<script src="{% static 'js/save_form.js' %}" defer></script>{% endblock %}

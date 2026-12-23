@@ -215,6 +215,79 @@ class BrowserFlowTests(StaticLiveServerTestCase):
         page.get_by_label('뒤로 가기').click()
         expect(page).to_have_url(self.path('books:list'))
 
+    def write_message(self, page, content):
+        self.open_write_page(page, self.receiver)
+        self.choose_kind(page, '책 추천')
+        page.get_by_label('메시지', exact=True).fill(content)
+        page.locator('.ornament-option:has(input)').first.click()
+
+    # go_back()은 휴대폰이나 브라우저 자체의 뒤로 가기다.
+    def test_phone_back_after_sending_skips_the_form(self):
+        page = self.login(self.sender)
+        self.write_message(page, '한 번만 보낸다')
+        page.get_by_role('button', name='트리에 걸기').click()
+        expect(page.get_by_text('오너먼트를 걸었어요')).to_be_visible()
+        expect(page).to_have_url(self.path('rollingpaper:tree', 'santa'))
+        page.go_back()
+        expect(page).to_have_url(self.path('rollingpaper:draw', 'santa'))
+        self.assertEqual(Message.objects.count(), 1)
+
+    def test_phone_back_after_editing_shows_new_text(self):
+        message = Message.objects.create(sender=self.sender, receiver=self.receiver, book=self.book,
+                                         kind='RECOMMEND', ornament_id=1, content='처음')
+        page = self.login(self.sender)
+        page.goto(self.path('rollingpaper:detail', message.pk))
+        page.get_by_role('link', name='수정하기').click()
+        page.get_by_label('메시지', exact=True).fill('고친 글')
+        page.get_by_role('button', name='저장하기').click()
+        expect(page.locator('.letter')).to_contain_text('고친 글')
+        page.go_back()
+        expect(page).to_have_url(self.path('rollingpaper:detail', message.pk))
+        expect(page.locator('.letter')).to_contain_text('고친 글')
+
+    def test_phone_back_after_review_skips_the_form(self):
+        page = self.login(self.sender)
+        page.goto(self.path('books:detail', self.book.pk))
+        page.get_by_role('link', name='리뷰 쓰기').click()
+        page.get_by_label('4점').click()
+        page.get_by_label('리뷰', exact=True).fill('좋았다')
+        page.get_by_role('button', name='리뷰 등록').click()
+        expect(page.get_by_text('좋았다')).to_be_visible()
+        page.go_back()
+        expect(page).to_have_url(self.path('books:detail', self.book.pk))
+        expect(page.get_by_text('좋았다')).to_be_visible()
+
+    def test_double_click_sends_once(self):
+        page = self.login(self.sender)
+        self.write_message(page, '두 번 눌러도 하나')
+        page.get_by_role('button', name='트리에 걸기').dblclick()
+        expect(page.locator('.ornament')).to_have_count(1)
+        self.assertEqual(Message.objects.count(), 1)
+
+    def test_input_error_keeps_what_i_wrote(self):
+        page = self.login(self.sender)
+        self.write_message(page, '지워지면 안 되는 글')
+        page.evaluate("document.querySelectorAll('[name=ornament]').forEach((el) => { el.value = '9999'; })")
+        page.get_by_role('button', name='트리에 걸기').click()
+        expect(page.locator('.errorlist')).to_be_visible()
+        expect(page.get_by_label('메시지', exact=True)).to_have_value('지워지면 안 되는 글')
+        self.assertFalse(Message.objects.exists())
+
+    def test_lost_connection_lets_me_send_again(self):
+        page = self.login(self.sender)
+        self.write_message(page, '다시 보낸다')
+        dialogs = []
+        page.on('dialog', lambda dialog: (dialogs.append(dialog.type), dialog.accept()))
+        page.context.set_offline(True)
+        page.get_by_role('button', name='트리에 걸기').click()
+        expect(page.get_by_role('button', name='트리에 걸기')).to_be_enabled()
+        expect(page.get_by_label('메시지', exact=True)).to_have_value('다시 보낸다')
+        self.assertEqual(dialogs, ['alert'])
+        page.context.set_offline(False)
+        page.get_by_role('button', name='트리에 걸기').click()
+        expect(page).to_have_url(self.path('rollingpaper:tree', 'santa'))
+        self.assertEqual(Message.objects.count(), 1)
+
     def test_can_send_when_ai_fails(self):
         self.llm.side_effect = quotes.LLMTimeout
         page = self.login(self.sender)
