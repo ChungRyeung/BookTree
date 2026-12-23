@@ -1,5 +1,6 @@
 """BookTree 1분 시연 자동 녹화 (사용자 이야기 편). 사용: python record.py <출력 폴더>
-요정(demo_elf)이 루돌프에게 책 한 권과 마음을 보내고, 루돌프(demo_rudolph)가 받아 읽는다.
+요정(demo_elf)이 루돌프에게 책 한 권과 마음을 보내고, 루돌프(demo_rudolph)가 받아 읽은 뒤
+같은 책을 산타(demo_santa)에게 보내려고 고른다.
 장면별 자막 시각은 captions.json으로 남긴다 (영상 시작 기준 초). 기능 위주 1판은 record_v1.py.
 """
 import json
@@ -132,7 +133,7 @@ def main():
         # 1. 친구 트리에서 시작 (로그인·검색은 녹화 전에 끝냈다)
         wait(200)
         cap('올해 고마웠던 친구에게', f'말로 하긴 쑥스러운 마음,\n{FRIEND_NICK}의 트리에 책 한 권으로 걸어 볼까요?', '요정의 화면')
-        wait(3800)
+        wait(3200)
         # 버튼을 누르는 순간 녹화를 멈추고, PICK이 나올 때까지 다시 뽑은 뒤 이어서 녹화한다.
         # 커서가 버튼으로 가는 모습까지 찍고, 누르기 직전에 멈춘다.
         hover('a.btn-accent:has-text("책 뽑고")', 350)
@@ -155,18 +156,17 @@ def main():
 
         # 3. 책 뽑기
         cap('어떤 책이 나올까요?', '무작위로 뽑힌 한 권이\n오늘 친구에게 건넬 선물이 돼요', '요정의 화면')
-        wait(3600)
+        wait(3000)
         click('a.btn-primary:has-text("이 책으로 쓰기")')
         pg1.wait_for_load_state()
 
         # 4. AI 문장 추천
         cap('무슨 말을 써야 할지 막막하다면', 'AI가 이 책에서 친구에게 건넬\n문장을 골라 이유와 함께 보여 줘요', '요정의 화면')
         wait(600)
-        click('.chips label.chip')
         click('[data-recommend]')
         pg1.wait_for_selector('#ai-quotes li button.ai-quote', timeout=15000)
         scroll_to('#ai-quotes', 900)
-        wait(4600)
+        wait(4000)
         click('#ai-quotes li button.ai-quote')
         wait(900)
 
@@ -179,7 +179,7 @@ def main():
         wait(500)
         click('button[form=message-form]')
         pg1.wait_for_load_state()
-        cap('트리에 마음이 걸렸어요', f'{FRIEND_NICK}의 트리에\n내 오너먼트가 반짝여요', '요정의 화면')
+        cap('트리에 마음이 걸렸어요', f'내가 쓴 메시지는\n‘나’ 표시로 한눈에 찾아요', '요정의 화면')
         wait(3200)
 
         # 6. 받는 친구의 화면
@@ -192,18 +192,31 @@ def main():
         pg2.wait_for_load_state()
         cap('책 한 권, 문장 하나, 마음 한 줄', '친구가 고른 책과 문장,\n내게 쓴 메시지를 함께 받아요', f'{FRIEND_NICK}의 화면')
         wait(2400)
-        scroll_to('.letter blockquote', 1200)
-        wait(3600)
-        scroll_to('.letter-body', 900)
-        wait(1200)
+        scroll_to('.letter blockquote', 900)
+        wait(3400)
 
-        # 7. 답장
-        cap('이번엔 내가 답장할 차례', '답장 오너먼트로\n서로의 트리를 채워 가요', f'{FRIEND_NICK}의 화면')
-        hover('.bottom-bar a.btn-primary', 3000)
+        # 7. 답장 버튼을 짚어 주고, 받은 책으로 다른 친구에게도 보낸다
+        cap('답장으로 마음을 돌려주고', '답장 오너먼트로\n서로의 트리를 채워 가요', f'{FRIEND_NICK}의 화면')
+        hover('.bottom-bar a.btn-primary', 2300)
+        click('.bottom-bar a:has-text("책 정보 보기")')
+        pg2.wait_for_load_state()
+        cap('마음에 든 책은 다른 친구에게도', '책을 직접 골라\n바로 메시지를 보낼 수 있어요', f'{FRIEND_NICK}의 화면')
+        wait(2000)
+        click('a.btn-primary:has-text("이 책으로 메시지 보내기")')
+        pg2.wait_for_load_state()
+        wait(400)
+        click('input[name=q]', 150)
+        pg2.keyboard.type('산타', delay=120)
+        pg2.keyboard.press('Enter')
+        pg2.wait_for_load_state()
+        hover('a.user-row', 600)
+        click('a.user-row', 200)
+        pg2.wait_for_load_state()
+        wait(1800)
         pg2.goto(B + '/')
         pg2.wait_for_load_state()
         cap('BookTree', '책 한 권으로 전하는\n크리스마스 마음', '')
-        wait(3200)
+        wait(2200)
 
         dur = round(now(), 2)
         state['cdp'].send('Page.stopScreencast')
