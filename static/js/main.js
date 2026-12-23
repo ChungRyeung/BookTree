@@ -49,3 +49,8 @@ document.querySelectorAll('[data-rating-text]').forEach((output) => {
   fieldset.addEventListener('change', update);
   update();
 });
+
+// 뒤로 가기로 되살아난 상세 화면은 고치기 전 내용일 수 있어서 새로 받는다
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted && document.querySelector('[data-fresh]')) window.location.reload();
+});

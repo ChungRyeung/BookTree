@@ -10,9 +10,10 @@ from django.db.models import F, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from config.navigation import came_from
+from config.navigation import came_from, redirect_after_save
 
 from . import quotes
 from .forms import ReviewForm
@@ -49,6 +50,7 @@ def book_list(request):
     return render(request, 'books/book_list.html', context)
 
 
+@never_cache  # 리뷰를 쓴 뒤 뒤로 와도 예전 화면이 보이지 않게
 def book_detail(request, pk):
     """S14 도서 상세 (FR-02, FR-12, FR-13, interface.md 3.3)"""
     book = get_object_or_404(Book.objects.with_stats(), pk=pk)
@@ -95,7 +97,7 @@ def review_create(request, pk):
                 mine = Review.objects.get(user=request.user, book=book)
                 return redirect('books:review_update', pk=mine.pk)
             messages.success(request, '리뷰를 남겼어요')
-            return redirect('books:detail', pk=book.pk)
+            return redirect_after_save(request, 'books:detail', book.pk)
     else:
         form = ReviewForm()
     return render(request, 'books/review_form.html', {'form': form, 'book': book})
@@ -117,7 +119,7 @@ def review_update(request, pk):
         if form.is_valid():
             form.save()
             messages.success(request, '리뷰를 고쳤어요')
-            return redirect('books:detail', pk=review.book_id)
+            return redirect_after_save(request, 'books:detail', review.book_id)
     else:
         form = ReviewForm(instance=review)
     return render(request, 'books/review_form.html', {'form': form, 'book': review.book, 'is_edit': True})

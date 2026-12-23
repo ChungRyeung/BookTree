@@ -18,7 +18,7 @@
 {% block content %}
 {% if reply_to %}<p class="reply-note">{{ reply_to.created_at|date:'n월 j일' }}에 받은 메시지에 답장해요</p>{% endif %}
 
-<form id="message-form" class="message-form" method="post">
+<form id="message-form" class="message-form" method="post" data-save-form>
   {% csrf_token %}
   {% if reply_to %}<input type="hidden" name="reply_to" value="{{ reply_to.pk }}">{% endif %}
   {{ form.non_field_errors }}
@@ -89,4 +89,5 @@
 {% endblock %}
 
 {% block js %}<script src="{% static 'js/recommend.js' %}" defer></script>
-<script src="{% static 'js/message_form.js' %}" defer></script>{% endblock %}
+<script src="{% static 'js/message_form.js' %}" defer></script>
+<script src="{% static 'js/save_form.js' %}" defer></script>{% endblock %}

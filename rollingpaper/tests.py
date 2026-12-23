@@ -331,6 +331,22 @@ class MessageUpdateDeleteTests(RollingPaperTestBase):
         self.assertNotContains(res, back)
         self.assertContains(res, 'history.back()')
 
+    def test_save_form_script_gets_next_url(self):
+        """save_form.js에는 이동 대신 주소를 준다. 입력이 틀리면 폼을 그대로 돌려준다."""
+        script = {'X-Requested-With': 'save-form'}
+        url = reverse('rollingpaper:update', args=[self.msg.pk])
+        data = {'kind': 'RECOMMEND', 'content': '스크립트로 고침', 'ornament': self.msg.ornament_id}
+        res = self.client.post(url, data, headers=script)
+        self.assertEqual(res.json(), {'url': reverse('rollingpaper:detail', args=[self.msg.pk])})
+        self.msg.refresh_from_db()
+        self.assertEqual(self.msg.content, '스크립트로 고침')
+        res = self.client.post(url, {**data, 'content': ''}, headers=script)
+        self.assertTemplateUsed(res, 'rollingpaper/message_form.html')
+
+    def test_detail_is_not_cached(self):
+        res = self.client.get(reverse('rollingpaper:detail', args=[self.msg.pk]))
+        self.assertIn('no-store', res['Cache-Control'])
+
     def test_edit_cannot_change_book(self):
         other = Book.objects.create(title='다른 책', author='누군가', publisher='어딘가')
         self.edit(book=other.pk)
