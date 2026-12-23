@@ -3,9 +3,11 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import BooleanField, Count, ExpressionWrapper, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 
 from accounts.models import User
 from books.models import Book
+from config.navigation import came_from
 
 from .forms import MessageForm
 from .models import Message
@@ -144,6 +146,8 @@ def message_detail(request, pk):
     if request.user == message.receiver:
         # 이 메시지에 내가 이미 답장했는지 (S11 버튼 문구용)
         context['my_replies'] = message.replies.filter(sender=request.user)
+    if came_from(request, reverse('rollingpaper:update', args=[message.pk])):
+        context['back_url'] = reverse('rollingpaper:tree', args=[message.receiver.username])
     return render(request, template, context)
 
 

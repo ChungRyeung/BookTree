@@ -394,6 +394,16 @@ class ReviewTests(TestCase):
         review = Review.objects.get()
         self.assertEqual((review.user, review.rating, review.content), (self.me, 4, '좋았다'))
 
+    def test_back_after_review_goes_to_list_not_form(self):
+        self.create()
+        detail = reverse('books:detail', args=[self.book.pk])
+        back = f'href="{reverse("books:list")}" aria-label="뒤로 가기"'
+        for path in (reverse('books:review_create', args=[self.book.pk]),
+                     reverse('books:review_update', args=[Review.objects.get().pk]), detail):
+            with self.subTest(path):
+                self.assertContains(self.client.get(detail, headers={'referer': 'http://testserver' + path}), back)
+        self.assertNotContains(self.client.get(detail, headers={'referer': 'http://testserver/books/'}), back)
+
     def test_detail_shows_stats_and_my_review_first(self):
         Review.objects.create(user=self.other, book=self.book, rating=2, content='별로')
         self.create(rating=4)
