@@ -145,6 +145,29 @@ class BrowserFlowTests(StaticLiveServerTestCase):
         expect(sender.get_by_text('내 메시지에 온 답장이에요')).to_be_visible()
         expect(sender.locator('.letter')).to_contain_text('나도 고마워')
 
+    def test_send_from_book_page_and_find_my_message(self):
+        """책 정보 → 친구 고르기 → 뽑기 없이 쓰기 → 친구 트리에서 내 메시지 알아보기"""
+        elf = User.objects.create_user('elf', password=PASSWORD, nickname='엘프')
+        Message.objects.create(sender=elf, receiver=self.receiver, book=self.book,
+                               kind='RECOMMEND', ornament_id=1, content='엘프가 씀')
+        page = self.login(self.sender)
+        page.goto(self.path('books:detail', self.book.pk))
+        page.get_by_role('link', name='이 책으로 메시지 보내기').click()
+        page.get_by_label('친구 검색').fill('산타')
+        page.get_by_label('친구 검색').press('Enter')
+        page.get_by_role('link', name='@santa').click()
+        expect(page).to_have_url(self.path('rollingpaper:create', 'santa', self.book.pk))
+        self.choose_kind(page, '책 추천')
+        page.get_by_label('메시지', exact=True).fill('내가 고른 책')
+        page.locator('.ornament-option:has(input)').first.click()
+        page.get_by_role('button', name='트리에 걸기').click()
+
+        expect(page.locator('.ornament')).to_have_count(2)
+        mine = page.locator('.ornament:has(.mine-badge)')
+        expect(mine).to_have_count(1)
+        mine.click()
+        expect(page.locator('.letter')).to_contain_text('내가 고른 책')
+
     def test_leaving_unfinished_message_asks_first(self):
         page = self.login(self.sender)
         self.open_write_page(page, self.receiver)

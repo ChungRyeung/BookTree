@@ -27,6 +27,27 @@
 a.ornament:hover, .ornament:focus-visible { scale: 1.12; }
 .ornament--reply img { filter: drop-shadow(0 0 5px var(--gold-500)); }
 
+/* 친구 트리에서 내가 쓴 메시지 표시 */
+.mine-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--gold-500);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--pine-900);
+}
+
+.ornament .mine-badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  box-shadow: 0 0 0 2px var(--night-900);
+}
+
 .slot-1 { left: 43.1%; top: 23%; }
 .slot-2 { left: 31.9%; top: 39.5%; }
 .slot-3 { left: 54.4%; top: 39.5%; }
