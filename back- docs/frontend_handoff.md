@@ -39,8 +39,8 @@
 | S02 로그인 | `registration/login.html` | `form` (username, password) |
 | S03 회원가입 | `accounts/signup.html` | `form` (username, nickname, password1, password2) |
 | S04 내 트리 | `rollingpaper/my_tree.html` | `tree_owner`, `page_obj`, `received_count`, `topper`, `background` |
-| S05 친구 찾기 | `rollingpaper/user_search.html` | `q`, `results` (회원마다 `received_count`) |
-| S06 친구 트리 | `rollingpaper/tree_detail.html` | S04와 같음 |
+| S05 친구 찾기 | `rollingpaper/user_search.html` | `q`, `results` (회원마다 `received_count`), `book` (`?book=`으로 책을 정해서 들어왔을 때만) |
+| S06 친구 트리 | `rollingpaper/tree_detail.html` | S04와 같음 + `my_count` (내가 쓴 메시지 수) |
 | S07 책 뽑기 | `rollingpaper/draw_book.html` | `tree_owner`, `book` (`avg_rating`, `review_count`, `gift_count`). 책이 없으면 `book`이 None |
 | S08 메시지 쓰기·수정 | `rollingpaper/message_form.html` | `form` (kind, quote, content, ornament), `tree_owner`, `book`, 수정일 때 `is_edit` |
 | S09 내가 쓴 메시지 | `rollingpaper/message_detail_sender.html` | `message` |

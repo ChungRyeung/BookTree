@@ -54,6 +54,18 @@ class UserSearchTests(RollingPaperTestBase):
         self.post_message()
         self.assertEqual(self.search('루돌프')[0].received_count, 1)
 
+    def test_book_mode_links_straight_to_writing(self):
+        response = self.client.get(reverse('rollingpaper:search'), {'q': '루돌프', 'book': self.book.pk})
+        self.assertContains(response, f'href="{reverse("rollingpaper:create", args=["rudolph", self.book.pk])}"')
+        self.assertContains(response, f'name="book" value="{self.book.pk}"')  # 다시 검색해도 책이 유지된다
+        self.assertContains(response, f'href="{reverse("books:detail", args=[self.book.pk])}"')
+
+    def test_bad_book_falls_back_to_normal_search(self):
+        for book in ('999999', 'abc', '-1', '²', ''):
+            response = self.client.get(reverse('rollingpaper:search'), {'q': '루돌프', 'book': book})
+            self.assertIsNone(response.context['book'])
+            self.assertContains(response, f'href="{reverse("rollingpaper:tree", args=["rudolph"])}"')
+
 
 class TreeTests(RollingPaperTestBase):
     """S06 친구 트리"""
@@ -82,6 +94,19 @@ class TreeTests(RollingPaperTestBase):
                                kind='RECOMMEND', content='다른 사람', ornament=self.bauble)
         page = self.client.get(reverse('rollingpaper:tree', args=['rudolph'])).context['page_obj']
         self.assertEqual([m.is_mine for m in page], [True, False])
+
+    def test_my_messages_are_marked_on_friend_tree_only(self):
+        url = reverse('rollingpaper:tree', args=['rudolph'])
+        other = User.objects.create_user('elf', password=PASSWORD, nickname='엘프')
+        Message.objects.create(sender=other, receiver=self.friend, book=self.book,
+                               kind='RECOMMEND', content='다른 사람', ornament=self.bauble)
+        self.assertNotContains(self.client.get(url), 'mine-badge')
+        self.post_message()
+        response = self.client.get(url)
+        self.assertContains(response, '내가 쓴 메시지 1개')
+        self.assertContains(response, 'mine-badge', count=2)  # 안내 하나, 내 오너먼트 하나
+        self.client.force_login(self.friend)
+        self.assertNotContains(self.client.get(reverse('home')), 'mine-badge')
 
 
 class DrawBookTests(RollingPaperTestBase):

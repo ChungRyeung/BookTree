@@ -58,4 +58,10 @@
 {% endif %}
 {% endblock %}
 
+{% block bottom %}
+<div class="bottom-bar">
+  <a class="btn btn-primary" href="{% url 'rollingpaper:search' %}?book={{ book.pk }}">이 책으로 메시지 보내기</a>
+</div>
+{% endblock %}
+
 {% block tabbar %}{% include 'includes/tabbar.html' %}{% endblock %}

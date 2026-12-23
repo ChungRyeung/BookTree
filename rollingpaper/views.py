@@ -27,7 +27,10 @@ def get_friend_or_403(request, username):
 
 
 def user_search(request):
-    """S05 친구 찾기 (FR-04, interface.md 3.2)"""
+    """S05 친구 찾기 (FR-04, interface.md 3.2)
+
+    ?book=<id>가 있으면 그 책으로 보낼 친구를 고르는 화면이 된다. 책 정보(S14)에서 들어온다.
+    """
     q = request.GET.get('q', '').strip()
     results = User.objects.none()
     if q:  # 검색어가 없으면 검색창만 보여 준다.
@@ -37,7 +40,10 @@ def user_search(request):
             .annotate(received_count=Count('received_messages'))
             .order_by('nickname', 'username')
         )
-    return render(request, 'rollingpaper/user_search.html', {'q': q, 'results': results})
+    book_id = request.GET.get('book', '')
+    # 없는 책이거나 숫자가 아니면 평소의 친구 찾기로 보여 준다.
+    book = Book.objects.filter(pk=book_id).first() if book_id.isdecimal() else None
+    return render(request, 'rollingpaper/user_search.html', {'q': q, 'results': results, 'book': book})
 
 
 def tree_detail(request, username):
@@ -58,6 +64,7 @@ def tree_detail(request, username):
         'tree_owner': owner,
         'page_obj': page_obj,
         'received_count': page_obj.paginator.count,
+        'my_count': owner.received_messages.filter(sender=request.user).count(),
         'topper': owner.topper,
         'background': owner.background,
     }

@@ -11,6 +11,7 @@
 <section class="tree-page">
   <h2 class="display">{{ tree_owner.nickname }}님의 트리</h2>
   <p class="small muted">오너먼트 {{ received_count }}개 · 친구들이 책과 함께 남긴 마음</p>
+  {% if my_count %}<p class="pill"><span class="mine-badge">나</span>내가 쓴 메시지 {{ my_count }}개</p>{% endif %}
 
   {% include 'includes/tree.html' with ornaments=page_obj %}
   {% include 'includes/pagination.html' %}

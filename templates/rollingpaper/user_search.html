@@ -5,14 +5,32 @@
 {% block css %}<link rel="stylesheet" href="{% static 'css/accounts.css' %}">{% endblock %}
 
 {% block header %}
+{# book이 있으면 책 정보에서 온 것이라, 친구를 고르면 뽑기 없이 바로 쓰기 화면으로 간다 #}
+{% if book %}
+{% url 'books:detail' book.pk as back_url %}
+{% include 'includes/topbar.html' with title='누구에게 보낼까요?' hide_home=True %}
+{% else %}
 <header class="page-header">
   <h1>친구 찾기</h1>
 </header>
+{% endif %}
 {% endblock %}
 
 {% block content %}
+{% if book %}
+<div class="book-strip">
+  {% include 'includes/cover.html' %}
+  <div>
+    <p class="caption muted">함께 보낼 책</p>
+    <p><strong>{{ book.title }}</strong></p>
+    <p class="caption muted">{{ book.author }}</p>
+  </div>
+</div>
+{% endif %}
+
 <form class="search-field" method="get">
   {% include 'includes/icon.html' with name='search' %}
+  {% if book %}<input type="hidden" name="book" value="{{ book.pk }}">{% endif %}
   <input type="search" name="q" value="{{ q }}" placeholder="닉네임 또는 아이디" aria-label="친구 검색" autofocus>
 </form>
 
@@ -21,7 +39,7 @@
 <ul class="list">
   {% for friend in results %}
   <li>
-    <a class="user-row" href="{% url 'rollingpaper:tree' friend.username %}">
+    <a class="user-row" href="{% if book %}{% url 'rollingpaper:create' friend.username book.pk %}{% else %}{% url 'rollingpaper:tree' friend.username %}{% endif %}">
       <span class="avatar">{{ friend.nickname|first }}</span>
       <span class="grow">
         <strong>{{ friend.nickname }}</strong>

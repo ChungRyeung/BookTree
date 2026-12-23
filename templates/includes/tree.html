@@ -6,7 +6,8 @@
   {% for message in ornaments %}
   <a class="ornament slot-{{ forloop.counter }}{% if message.reply_to_id %} ornament--reply{% endif %}"
      {% if tree_owner == user or message.is_mine %}href="{% url 'rollingpaper:detail' message.pk %}"{% else %}role="button" tabindex="0" data-toast="메시지는 트리 주인만 읽을 수 있어요"{% endif %}>
-    <img src="{% include 'includes/item_src.html' with item=message.ornament %}" alt="{{ message.ornament.name }} 오너먼트">
+    <img src="{% include 'includes/item_src.html' with item=message.ornament %}" alt="{% if message.is_mine %}내가 쓴 메시지, {% endif %}{{ message.ornament.name }} 오너먼트">
+    {% if message.is_mine %}<span class="mine-badge" aria-hidden="true">나</span>{% endif %}
   </a>
   {% endfor %}
 </div>

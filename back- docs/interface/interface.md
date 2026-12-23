@@ -114,12 +114,13 @@ templates/
 - `?q=` 닉네임이나 아이디 일부
 - 넘기는 값: `q`, `results`(나는 빼고, 받은 오너먼트 수 포함)
 - q가 비어 있으면 검색창만 보여 준다.
+- `?book=<id>`가 있으면 그 책으로 보낼 친구를 고르는 화면이 되고, 친구를 누르면 뽑기 없이 작성 화면(S08)으로 간다. 도서 상세(S14)의 "이 책으로 메시지 보내기"가 이 주소를 쓴다. 넘기는 값에 `book`이 더해진다. 없는 책이면 평소의 친구 찾기로 보여 준다.
 
 `tree_detail`
 - 주소의 아이디가 나면 `home`으로 보낸다.
 - `?page=` 8개씩
-- 넘기는 값: `tree_owner`, `page_obj`, `received_count`, `topper`, `background`
-- 오너먼트마다 `is_mine`(내가 쓴 건지)을 붙여서 템플릿에서 링크를 걸지 말지 정한다.
+- 넘기는 값: `tree_owner`, `page_obj`, `received_count`, `my_count`(이 트리에 내가 쓴 메시지 수), `topper`, `background`
+- 오너먼트마다 `is_mine`(내가 쓴 건지)을 붙여서 템플릿에서 링크를 걸지 말지 정하고, 내 것에는 "나" 표시를 단다.
 
 `draw_book`
 - 대상이 나면 403
